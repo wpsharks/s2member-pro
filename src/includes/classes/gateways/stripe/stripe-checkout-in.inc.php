@@ -54,6 +54,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 		 */
 		public static function stripe_checkout()
 		{
+			//261128.2339 TO-DO Refactor Stripe checkout into explicit, documented state transitions with dedicated handlers for customer/card resolution, SetupIntent authentication, subscription/payment creation, PaymentIntent authentication, failure/retry recovery, and fulfillment.
+			// Map all existing checkout variants and provider/browser/webhook transitions first, establish comprehensive characterization QA, and preserve Gateway Checkout ownership, idempotency, payment verification, hooks, and backward compatibility throughout the refactor.
+			// Evaluate reusable gateway orchestration methods afterward, without assuming that other payment gateways share Stripe's lifecycle.
 			if(!empty($_POST['s2member_pro_stripe_checkout']['nonce'])
 			   && ($nonce = $_POST['s2member_pro_stripe_checkout']['nonce'])
 			   && wp_verify_nonce($nonce, 's2member-pro-stripe-checkout')
@@ -103,6 +106,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 				if(!empty($post_vars['cancel_incomplete_sub_id']))
 				{
+					$pre_setup_failure_response = '';
 					$gateway_checkout_state = c_ws_plugin__s2member_pro_stripe_utilities::gateway_checkout_state($post_vars);
 					//260926.0332 Failed-auth cleanup may cancel only Stripe objects already bound to this signed Gateway Checkout; never trust separately posted intent/subscription IDs.
 					if($gateway_checkout_state)
@@ -125,6 +129,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 							$cleanup_succeeded = c_ws_plugin__s2member_pro_stripe_utilities::cancel_pending_subscription_by_setup_intent((string)$gateway_checkout_state['gateway_ids']['customer_id'], (string)$gateway_checkout_state['gateway_ids']['subscription_id'], $cleanup_gateway_id, $canceled_subscription_id);
 						}
 
+						else
+							$pre_setup_failure_response = c_ws_plugin__s2member_pro_stripe_utilities::pre_subscription_setup_failure_response($gateway_checkout_state);
+
 						//260926.0332 Browser and webhook cleanup can race; advance only if the latest durable checkout still points at the same failed provider generation.
 						$latest_gateway_checkout_state = $cleanup_succeeded && $canceled_subscription_id ? c_ws_plugin__s2member_gateway_checkouts::load_state_uncached((string)$gateway_checkout_state['id']) : FALSE;
 						if($latest_gateway_checkout_state && $cleanup_gateway_id_key && !empty($latest_gateway_checkout_state['gateway_ids']['subscription_id']) && !empty($latest_gateway_checkout_state['gateway_ids'][$cleanup_gateway_id_key])
@@ -137,7 +144,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 					}
 
 					$GLOBALS['ws_plugin__s2member_pro_stripe_checkout_response'] = array(
-						'response' => _x('The payment failed, please try again with a different card.', 's2member-front', 's2member'),
+						'response' => $pre_setup_failure_response !== '' ? $pre_setup_failure_response : _x('The payment failed, please try again with a different card.', 's2member-front', 's2member'),
 						'error'    => TRUE,
 					);
 					return;
@@ -276,10 +283,16 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										// If we get an object, then the charge succeeded!
 										if(is_object($handle_intent_status))
 											$stripe_intent_succeeded = $handle_intent_status;
+										else if(!empty($post_vars['sub_id']) && !empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret']))
+										{
+											//261129.0022 Resume the bound first-invoice challenge instead of replacing its payment method on replay. stripe.js needs sub_id to select handleCardPayment().
+											$GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'] = $post_vars['sub_id'];
+											$global_response = $handle_intent_status;
+										}
 									}
 									// If we have a setup intent ID, maybe its requirement was resolved.
-									//261119.1642 A pre-subscription SetupIntent authenticates a card but cannot complete the purchase without a subscription.
-									if(!empty($post_vars['seti_id']) && !empty($post_vars['sub_id'])) {
+									//261129.0022 A succeeded card SetupIntent must never override the first invoice's PaymentIntent result. Only check setup when there is no PaymentIntent.
+									else if(!empty($post_vars['seti_id']) && !empty($post_vars['sub_id'])) {
 										// Check status.
 										$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_setup_intent_status($post_vars['seti_id']);
 										// If we get an object, then the setup succeeded!
@@ -586,10 +599,16 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										// If we get an object, then the charge succeeded!
 										if(is_object($handle_intent_status))
 											$stripe_intent_succeeded = $handle_intent_status;
+										else if(!empty($post_vars['sub_id']) && !empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret']))
+										{
+											//261129.0022 Resume the bound first-invoice challenge instead of replacing its payment method on replay. stripe.js needs sub_id to select handleCardPayment().
+											$GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'] = $post_vars['sub_id'];
+											$global_response = $handle_intent_status;
+										}
 									}
 									// If we have a setup intent ID, maybe its requirement was resolved.
-									//261119.1642 A pre-subscription SetupIntent authenticates a card but cannot complete the purchase without a subscription.
-									if(!empty($post_vars['seti_id']) && !empty($post_vars['sub_id'])) {
+									//261129.0022 A succeeded card SetupIntent must never override the first invoice's PaymentIntent result. Only check setup when there is no PaymentIntent.
+									else if(!empty($post_vars['seti_id']) && !empty($post_vars['sub_id'])) {
 										// Check status.
 										$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_setup_intent_status($post_vars['seti_id']);
 										// If we get an object, then the setup succeeded!

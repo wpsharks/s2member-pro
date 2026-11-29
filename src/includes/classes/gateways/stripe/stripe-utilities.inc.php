@@ -861,10 +861,17 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				$setup_intent = \Stripe\SetupIntent::retrieve((string)$gateway_checkout_state['gateway_ids']['setup_intent_id']);
 				$payment_method_id = is_object($setup_intent) && !empty($setup_intent->payment_method)
 					? (is_object($setup_intent->payment_method) ? (string)$setup_intent->payment_method->id : (string)$setup_intent->payment_method) : '';
+				if(!is_object($setup_intent) || (string)$setup_intent->customer !== (string)$gateway_checkout_state['gateway_ids']['customer_id'])
+					return _x('Card authentication does not match this checkout. Please reload and try again.', 's2member-front', 's2member');
+
+				//261128.2307 A fresh card may retry a failed pre-subscription setup; it must still pass the normal provider authentication path before Subscription::create().
+				if(in_array((string)$setup_intent->status, array('requires_payment_method', 'requires_confirmation', 'canceled'), TRUE)
+				   && !empty($post_vars['pm_id']) && strpos((string)$post_vars['pm_id'], 'pm_') === 0
+				   && !hash_equals($payment_method_id, (string)$post_vars['pm_id']))
+					return TRUE;
+
 				//261119.1845 Never let a succeeded *setup* stand in for a paid subscription; recover only its authenticated card.
-				if(!is_object($setup_intent) || (string)$setup_intent->status !== 'succeeded'
-				   || (string)$setup_intent->customer !== (string)$gateway_checkout_state['gateway_ids']['customer_id']
-				   || strpos($payment_method_id, 'pm_') !== 0)
+				if((string)$setup_intent->status !== 'succeeded' || strpos($payment_method_id, 'pm_') !== 0)
 					return _x('Card authentication is not complete for this checkout. Please try again.', 's2member-front', 's2member');
 				if(!empty($post_vars['pm_id']) && !hash_equals($payment_method_id, (string)$post_vars['pm_id']))
 					return _x('The card used for authentication does not match this checkout. Please reload and try again.', 's2member-front', 's2member');
@@ -879,6 +886,44 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				//261119.1845 Leave the purchase unpaid on provider failure; log only the checkout/intent identifiers, not credentials.
 				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$gateway_checkout_state['id']), time(), $exception);
 				return self::error_message($exception);
+			}
+		}
+
+
+		/**
+		 * Reads the result of a failed browser SetupIntent continuation without changing provider state.
+		 *
+		 * @since 261128.2307
+		 * @param array $state Signed Gateway Checkout state.
+		 * @return string Safe customer-facing response, or an empty string when not applicable.
+		 */
+		public static function pre_subscription_setup_failure_response($state)
+		{
+			if(!is_array($state) || empty($state['gateway_ids']['customer_id']) || empty($state['gateway_ids']['setup_intent_id'])
+			   || !empty($state['gateway_ids']['subscription_id']) || !empty($state['gateway_ids']['payment_intent_id'])
+			   || (string)$state['operation'] !== 'subscription')
+				return '';
+
+			self::init_stripe_sdk();
+			try
+			{
+				$intent = \Stripe\SetupIntent::retrieve((string)$state['gateway_ids']['setup_intent_id']);
+				if(!is_object($intent) || (string)$intent->customer !== (string)$state['gateway_ids']['customer_id'])
+					return '';
+				$code = !empty($intent->last_setup_error->code) ? (string)$intent->last_setup_error->code : '';
+				$decline_code = !empty($intent->last_setup_error->decline_code) ? (string)$intent->last_setup_error->decline_code : '';
+				//261128.2307 Record only provider status/error codes and bound IDs; never accept an error description or authentication result from the browser as authoritative.
+				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$state['id'], 'setup_intent_id' => (string)$intent->id), time(), array('status' => (string)$intent->status, 'code' => $code, 'decline_code' => $decline_code));
+				if((string)$intent->status === 'requires_payment_method' && ($code === 'card_declined' || $decline_code !== ''))
+					return _x('Your card was declined. Please try again with a different card.', 's2member-front', 's2member');
+				if(in_array((string)$intent->status, array('requires_payment_method', 'canceled'), TRUE))
+					return _x('Card authentication failed. Please try again with a different card.', 's2member-front', 's2member');
+				return _x('Card authentication could not be confirmed. Please return to checkout and try again.', 's2member-front', 's2member');
+			}
+			catch(exception $exception)
+			{
+				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$state['id']), time(), 'Unable to retrieve SetupIntent status.');
+				return '';
 			}
 		}
 
@@ -910,6 +955,14 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				//261119.1642 Do not reuse an authenticated SetupIntent for a different customer or card. Only an unconfirmed/failed attempt may accept a replacement card.
 				if(empty($setup_intent->id) || (string)$setup_intent->customer !== (string)$customer_id)
 					return _x('Card authentication does not match this checkout. Please reload and try again.', 's2member-front', 's2member');
+				//261128.2307 Stripe cannot update a canceled SetupIntent. Replace it only after verifying its customer and only within the normal locked checkout path.
+				if($setup_intent_id && (string)$setup_intent->status === 'canceled')
+				{
+					$setup_intent = self::create_setup_intent($customer_id, (string)$payment_method->id);
+					if(!is_object($setup_intent) || empty($setup_intent->id) || (string)$setup_intent->customer !== (string)$customer_id)
+						return is_string($setup_intent) ? $setup_intent : _x('Unable to prepare card authentication. Please try again.', 's2member-front', 's2member');
+					$setup_intent_id = ''; // Publish the replacement identity before returning its challenge.
+				}
 				if($setup_intent_id && (string)$setup_intent->payment_method !== (string)$payment_method->id)
 				{
 					if(!in_array((string)$setup_intent->status, array('requires_payment_method', 'requires_confirmation'), TRUE))

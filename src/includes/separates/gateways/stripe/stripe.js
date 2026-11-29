@@ -766,46 +766,61 @@ jQuery(document).ready( // DOM ready.
 
 					// Do we have a Setup Intent with status require_action?
 					if (setiSecret) {
-						stripe.handleCardSetup(
-							setiSecret
-						).then(function(result) {
-							// Handle result.error or result.setupIntent
-							if (result.error) {
-								var errorElement = document.getElementById('s2member-pro-stripe-form-card-errors');
-								errorElement.textContent = result.error.message;
+						//261128.2307 Retry the same pending SetupIntent only on an explicit customer action; a rejected Stripe.js promise does not prove that the bank declined or canceled it.
+						var authenticateSetupIntent = function() {
+							jQuery('#s2member-pro-stripe-retry-setup-intent').remove();
+							jQuery('.s2member-pro-stripe-submit').prop('disabled', true);
+							stripe.handleCardSetup(
+								setiSecret
+							).then(function(result) {
+								// Handle result.error or result.setupIntent
+								if (result.error) {
+									var errorElement = document.getElementById('s2member-pro-stripe-form-card-errors');
+									errorElement.textContent = result.error.message;
 
+									jQuery('#s2member-pro-stripe-form-response')
+										.removeClass('s2member-pro-stripe-form-response-info')
+										.addClass('s2member-pro-stripe-form-response-error')
+										.text(S2MEMBER_PRO_STRIPE_PAYMENT_FAILED);
+
+									//260926.0332 Round-trip failed SetupIntent authentication through the signed Gateway Checkout before another card attempt, so server cleanup can advance the subscription generation without trusting browser-supplied Stripe IDs.
+									jQuery('#s2member-pro-stripe-form-cancel-incomplete-sub-id').val('1');
+									jQuery('.s2member-pro-stripe-submit')
+										.prop('disabled', true)
+										.addClass('ws-plugin--s2member-animate-processing');
+									jQuery(form).addClass('s2member-pro-stripe-form-disabled');
+
+									form.submit();
+								} else {
+									// The SetupIntent has successfully been authorized.
+									// Update Setup Intent hidden field with ID.
+									jQuery('#s2member-pro-stripe-form-seti-id').val(result.setupIntent.id);
+
+									// Make it more obvious that something is happening, and just wait...
+									jQuery('.s2member-pro-stripe-submit')
+										.prop('disabled', true)
+										.addClass('ws-plugin--s2member-animate-processing');
+									jQuery(form).addClass('s2member-pro-stripe-form-disabled');
+									jQuery('#s2member-pro-stripe-form-response')
+										.removeClass('s2member-pro-stripe-form-response-error')
+										.addClass('s2member-pro-stripe-form-response-info')
+										.text('Please wait. Don´t close or refresh the window. Processing...');
+
+									// Submit the form
+									form.submit();
+								}
+							}, function() {
 								jQuery('#s2member-pro-stripe-form-response')
 									.removeClass('s2member-pro-stripe-form-response-info')
 									.addClass('s2member-pro-stripe-form-response-error')
-									.text(S2MEMBER_PRO_STRIPE_PAYMENT_FAILED);
-
-								//260926.0332 Round-trip failed SetupIntent authentication through the signed Gateway Checkout before another card attempt, so server cleanup can advance the subscription generation without trusting browser-supplied Stripe IDs.
-								jQuery('#s2member-pro-stripe-form-cancel-incomplete-sub-id').val('1');
-								jQuery('.s2member-pro-stripe-submit')
-									.prop('disabled', true)
-									.addClass('ws-plugin--s2member-animate-processing');
-								jQuery(form).addClass('s2member-pro-stripe-form-disabled');
-
-								form.submit();
-							} else {
-								// The SetupIntent has successfully been authorized.
-								// Update Setup Intent hidden field with ID.
-								jQuery('#s2member-pro-stripe-form-seti-id').val(result.setupIntent.id);
-
-								// Make it more obvious that something is happening, and just wait...
-								jQuery('.s2member-pro-stripe-submit')
-									.prop('disabled', true)
-									.addClass('ws-plugin--s2member-animate-processing');
-								jQuery(form).addClass('s2member-pro-stripe-form-disabled');
-								jQuery('#s2member-pro-stripe-form-response')
-									.removeClass('s2member-pro-stripe-form-response-error')
-									.addClass('s2member-pro-stripe-form-response-info')
-									.text('Please wait. Don´t close or refresh the window. Processing...');
-								
-								// Submit the form
-								form.submit();
-							}
-						});
+									.text('<?php echo c_ws_plugin__s2member_utils_strings::esc_js_sq(/*d*/ _x("Card authentication was interrupted. Please try authenticating again.", "s2member-front", "s2member") /*b*/); ?>');
+								jQuery('<button type="button" id="s2member-pro-stripe-retry-setup-intent"></button>')
+									.text('<?php echo c_ws_plugin__s2member_utils_strings::esc_js_sq(/*d*/ _x("Retry card authentication", "s2member-front", "s2member") /*b*/); ?>')
+									.on('click', authenticateSetupIntent)
+									.insertAfter('#s2member-pro-stripe-form-response');
+							});
+						};
+						authenticateSetupIntent();
 					}
 
 					// Do we have a Payment Intent with status require_action?
