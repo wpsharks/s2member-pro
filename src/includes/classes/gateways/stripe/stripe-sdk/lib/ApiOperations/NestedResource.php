@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\ApiOperations;
+namespace S2MemberProVendor\Stripe\ApiOperations;
 
 /**
  * Trait for resources that have nested resources.
@@ -16,14 +16,14 @@ trait NestedResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @return \Stripe\StripeObject
+     * @return \S2MemberProVendor\Stripe\StripeObject
      */
     protected static function _nestedResourceOperation($method, $url, $params = null, $options = null)
     {
         self::_validateParams($params);
 
         list($response, $opts) = static::_staticRequest($method, $url, $params, $options);
-        $obj = \Stripe\Util\Util::convertToStripeObject($response->json, $opts);
+        $obj = \S2MemberProVendor\Stripe\Util\Util::convertToStripeObject($response->json, $opts);
         $obj->setLastResponse($response);
         return $obj;
     }
@@ -50,9 +50,9 @@ trait NestedResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
-     * @return \Stripe\StripeObject
+     * @return \S2MemberProVendor\Stripe\StripeObject
      */
     protected static function _createNestedResource($id, $nestedPath, $params = null, $options = null)
     {
@@ -67,9 +67,9 @@ trait NestedResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
-     * @return \Stripe\StripeObject
+     * @return \S2MemberProVendor\Stripe\StripeObject
      */
     protected static function _retrieveNestedResource($id, $nestedPath, $nestedId, $params = null, $options = null)
     {
@@ -84,9 +84,9 @@ trait NestedResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
-     * @return \Stripe\StripeObject
+     * @return \S2MemberProVendor\Stripe\StripeObject
      */
     protected static function _updateNestedResource($id, $nestedPath, $nestedId, $params = null, $options = null)
     {
@@ -101,9 +101,9 @@ trait NestedResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
-     * @return \Stripe\StripeObject
+     * @return \S2MemberProVendor\Stripe\StripeObject
      */
     protected static function _deleteNestedResource($id, $nestedPath, $nestedId, $params = null, $options = null)
     {
@@ -117,9 +117,9 @@ trait NestedResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
-     * @return \Stripe\StripeObject
+     * @return \S2MemberProVendor\Stripe\StripeObject
      */
     protected static function _allNestedResources($id, $nestedPath, $params = null, $options = null)
     {

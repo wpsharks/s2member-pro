@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class Collection
@@ -71,9 +71,9 @@ class Collection extends StripeObject implements \IteratorAggregate
 
         list($response, $opts) = $this->_request('get', $url, $params, $opts);
         $obj = Util\Util::convertToStripeObject($response, $opts);
-        if (!($obj instanceof \Stripe\Collection)) {
-            throw new \Stripe\Exception\UnexpectedValueException(
-                'Expected type ' . \Stripe\Collection::class . ', got "' . get_class($obj) . '" instead.'
+        if (!($obj instanceof \S2MemberProVendor\Stripe\Collection)) {
+            throw new \S2MemberProVendor\Stripe\Exception\UnexpectedValueException(
+                'Expected type ' . \S2MemberProVendor\Stripe\Collection::class . ', got "' . get_class($obj) . '" instead.'
             );
         }
         $obj->setFilters($params);

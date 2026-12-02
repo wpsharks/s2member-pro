@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Issuing;
+namespace S2MemberProVendor\Stripe\Issuing;
 
 /**
  * Class Cardholder
@@ -12,20 +12,20 @@ namespace Stripe\Issuing;
  * @property int $created
  * @property string $email
  * @property bool $livemode
- * @property \Stripe\StripeObject $metadata
+ * @property \S2MemberProVendor\Stripe\StripeObject $metadata
  * @property string $name
  * @property string $phone_number
  * @property string $status
  * @property string $type
  *
- * @package Stripe\Issuing
+ * @package S2MemberProVendor\Stripe\Issuing
  */
-class Cardholder extends \Stripe\ApiResource
+class Cardholder extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "issuing.cardholder";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 }

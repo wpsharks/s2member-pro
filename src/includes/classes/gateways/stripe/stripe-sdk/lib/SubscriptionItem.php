@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class SubscriptionItem
@@ -36,7 +36,7 @@ class SubscriptionItem extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return ApiResource
      */
@@ -49,7 +49,7 @@ class SubscriptionItem extends ApiResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Collection The list of usage record summaries.
      */

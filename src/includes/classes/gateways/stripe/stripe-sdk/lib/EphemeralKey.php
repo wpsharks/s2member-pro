@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class EphemeralKey
@@ -29,8 +29,8 @@ class EphemeralKey extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\InvalidArgumentException if stripe_version is missing
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\InvalidArgumentException if stripe_version is missing
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return EphemeralKey The created key.
      */

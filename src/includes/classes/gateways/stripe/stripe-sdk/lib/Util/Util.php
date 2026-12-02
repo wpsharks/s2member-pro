@@ -1,9 +1,9 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Util;
+namespace S2MemberProVendor\Stripe\Util;
 
-use Stripe\StripeObject;
+use S2MemberProVendor\Stripe\StripeObject;
 
 abstract class Util
 {
@@ -43,86 +43,86 @@ abstract class Util
     {
         $types = [
             // data structures
-            \Stripe\Collection::OBJECT_NAME => \Stripe\Collection::class,
+            \S2MemberProVendor\Stripe\Collection::OBJECT_NAME => \S2MemberProVendor\Stripe\Collection::class,
 
             // business objects
-            \Stripe\Account::OBJECT_NAME => \Stripe\Account::class,
-            \Stripe\AccountLink::OBJECT_NAME => \Stripe\AccountLink::class,
-            \Stripe\AlipayAccount::OBJECT_NAME => \Stripe\AlipayAccount::class,
-            \Stripe\ApplePayDomain::OBJECT_NAME => \Stripe\ApplePayDomain::class,
-            \Stripe\ApplicationFee::OBJECT_NAME => \Stripe\ApplicationFee::class,
-            \Stripe\ApplicationFeeRefund::OBJECT_NAME => \Stripe\ApplicationFeeRefund::class,
-            \Stripe\Balance::OBJECT_NAME => \Stripe\Balance::class,
-            \Stripe\BalanceTransaction::OBJECT_NAME => \Stripe\BalanceTransaction::class,
-            \Stripe\BankAccount::OBJECT_NAME => \Stripe\BankAccount::class,
-            \Stripe\BitcoinReceiver::OBJECT_NAME => \Stripe\BitcoinReceiver::class,
-            \Stripe\BitcoinTransaction::OBJECT_NAME => \Stripe\BitcoinTransaction::class,
-            \Stripe\Capability::OBJECT_NAME => \Stripe\Capability::class,
-            \Stripe\Card::OBJECT_NAME => \Stripe\Card::class,
-            \Stripe\Charge::OBJECT_NAME => \Stripe\Charge::class,
-            \Stripe\Checkout\Session::OBJECT_NAME => \Stripe\Checkout\Session::class,
-            \Stripe\CountrySpec::OBJECT_NAME => \Stripe\CountrySpec::class,
-            \Stripe\Coupon::OBJECT_NAME => \Stripe\Coupon::class,
-            \Stripe\CreditNote::OBJECT_NAME => \Stripe\CreditNote::class,
-            \Stripe\Customer::OBJECT_NAME => \Stripe\Customer::class,
-            \Stripe\CustomerBalanceTransaction::OBJECT_NAME => \Stripe\CustomerBalanceTransaction::class,
-            \Stripe\Discount::OBJECT_NAME => \Stripe\Discount::class,
-            \Stripe\Dispute::OBJECT_NAME => \Stripe\Dispute::class,
-            \Stripe\EphemeralKey::OBJECT_NAME => \Stripe\EphemeralKey::class,
-            \Stripe\Event::OBJECT_NAME => \Stripe\Event::class,
-            \Stripe\ExchangeRate::OBJECT_NAME => \Stripe\ExchangeRate::class,
-            \Stripe\File::OBJECT_NAME => \Stripe\File::class,
-            \Stripe\File::OBJECT_NAME_ALT => \Stripe\File::class,
-            \Stripe\FileLink::OBJECT_NAME => \Stripe\FileLink::class,
-            \Stripe\Invoice::OBJECT_NAME => \Stripe\Invoice::class,
-            \Stripe\InvoiceItem::OBJECT_NAME => \Stripe\InvoiceItem::class,
-            \Stripe\InvoiceLineItem::OBJECT_NAME => \Stripe\InvoiceLineItem::class,
-            \Stripe\Issuing\Authorization::OBJECT_NAME => \Stripe\Issuing\Authorization::class,
-            \Stripe\Issuing\Card::OBJECT_NAME => \Stripe\Issuing\Card::class,
-            \Stripe\Issuing\CardDetails::OBJECT_NAME => \Stripe\Issuing\CardDetails::class,
-            \Stripe\Issuing\Cardholder::OBJECT_NAME => \Stripe\Issuing\Cardholder::class,
-            \Stripe\Issuing\Dispute::OBJECT_NAME => \Stripe\Issuing\Dispute::class,
-            \Stripe\Issuing\Transaction::OBJECT_NAME => \Stripe\Issuing\Transaction::class,
-            \Stripe\LoginLink::OBJECT_NAME => \Stripe\LoginLink::class,
-            \Stripe\Order::OBJECT_NAME => \Stripe\Order::class,
-            \Stripe\OrderItem::OBJECT_NAME => \Stripe\OrderItem::class,
-            \Stripe\OrderReturn::OBJECT_NAME => \Stripe\OrderReturn::class,
-            \Stripe\PaymentIntent::OBJECT_NAME => \Stripe\PaymentIntent::class,
-            \Stripe\PaymentMethod::OBJECT_NAME => \Stripe\PaymentMethod::class,
-            \Stripe\Payout::OBJECT_NAME => \Stripe\Payout::class,
-            \Stripe\Person::OBJECT_NAME => \Stripe\Person::class,
-            \Stripe\Plan::OBJECT_NAME => \Stripe\Plan::class,
-            \Stripe\Product::OBJECT_NAME => \Stripe\Product::class,
-            \Stripe\Radar\EarlyFraudWarning::OBJECT_NAME => \Stripe\Radar\EarlyFraudWarning::class,
-            \Stripe\Radar\ValueList::OBJECT_NAME => \Stripe\Radar\ValueList::class,
-            \Stripe\Radar\ValueListItem::OBJECT_NAME => \Stripe\Radar\ValueListItem::class,
-            \Stripe\Recipient::OBJECT_NAME => \Stripe\Recipient::class,
-            \Stripe\RecipientTransfer::OBJECT_NAME => \Stripe\RecipientTransfer::class,
-            \Stripe\Refund::OBJECT_NAME => \Stripe\Refund::class,
-            \Stripe\Reporting\ReportRun::OBJECT_NAME => \Stripe\Reporting\ReportRun::class,
-            \Stripe\Reporting\ReportType::OBJECT_NAME => \Stripe\Reporting\ReportType::class,
-            \Stripe\Review::OBJECT_NAME => \Stripe\Review::class,
-            \Stripe\SetupIntent::OBJECT_NAME => \Stripe\SetupIntent::class,
-            \Stripe\Sigma\ScheduledQueryRun::OBJECT_NAME => \Stripe\Sigma\ScheduledQueryRun::class,
-            \Stripe\SKU::OBJECT_NAME => \Stripe\SKU::class,
-            \Stripe\Source::OBJECT_NAME => \Stripe\Source::class,
-            \Stripe\SourceTransaction::OBJECT_NAME => \Stripe\SourceTransaction::class,
-            \Stripe\Subscription::OBJECT_NAME => \Stripe\Subscription::class,
-            \Stripe\SubscriptionItem::OBJECT_NAME => \Stripe\SubscriptionItem::class,
-            \Stripe\SubscriptionSchedule::OBJECT_NAME => \Stripe\SubscriptionSchedule::class,
-            \Stripe\TaxId::OBJECT_NAME => \Stripe\TaxId::class,
-            \Stripe\TaxRate::OBJECT_NAME => \Stripe\TaxRate::class,
-            \Stripe\ThreeDSecure::OBJECT_NAME => \Stripe\ThreeDSecure::class,
-            \Stripe\Terminal\ConnectionToken::OBJECT_NAME => \Stripe\Terminal\ConnectionToken::class,
-            \Stripe\Terminal\Location::OBJECT_NAME => \Stripe\Terminal\Location::class,
-            \Stripe\Terminal\Reader::OBJECT_NAME => \Stripe\Terminal\Reader::class,
-            \Stripe\Token::OBJECT_NAME => \Stripe\Token::class,
-            \Stripe\Topup::OBJECT_NAME => \Stripe\Topup::class,
-            \Stripe\Transfer::OBJECT_NAME => \Stripe\Transfer::class,
-            \Stripe\TransferReversal::OBJECT_NAME => \Stripe\TransferReversal::class,
-            \Stripe\UsageRecord::OBJECT_NAME => \Stripe\UsageRecord::class,
-            \Stripe\UsageRecordSummary::OBJECT_NAME => \Stripe\UsageRecordSummary::class,
-            \Stripe\WebhookEndpoint::OBJECT_NAME => \Stripe\WebhookEndpoint::class,
+            \S2MemberProVendor\Stripe\Account::OBJECT_NAME => \S2MemberProVendor\Stripe\Account::class,
+            \S2MemberProVendor\Stripe\AccountLink::OBJECT_NAME => \S2MemberProVendor\Stripe\AccountLink::class,
+            \S2MemberProVendor\Stripe\AlipayAccount::OBJECT_NAME => \S2MemberProVendor\Stripe\AlipayAccount::class,
+            \S2MemberProVendor\Stripe\ApplePayDomain::OBJECT_NAME => \S2MemberProVendor\Stripe\ApplePayDomain::class,
+            \S2MemberProVendor\Stripe\ApplicationFee::OBJECT_NAME => \S2MemberProVendor\Stripe\ApplicationFee::class,
+            \S2MemberProVendor\Stripe\ApplicationFeeRefund::OBJECT_NAME => \S2MemberProVendor\Stripe\ApplicationFeeRefund::class,
+            \S2MemberProVendor\Stripe\Balance::OBJECT_NAME => \S2MemberProVendor\Stripe\Balance::class,
+            \S2MemberProVendor\Stripe\BalanceTransaction::OBJECT_NAME => \S2MemberProVendor\Stripe\BalanceTransaction::class,
+            \S2MemberProVendor\Stripe\BankAccount::OBJECT_NAME => \S2MemberProVendor\Stripe\BankAccount::class,
+            \S2MemberProVendor\Stripe\BitcoinReceiver::OBJECT_NAME => \S2MemberProVendor\Stripe\BitcoinReceiver::class,
+            \S2MemberProVendor\Stripe\BitcoinTransaction::OBJECT_NAME => \S2MemberProVendor\Stripe\BitcoinTransaction::class,
+            \S2MemberProVendor\Stripe\Capability::OBJECT_NAME => \S2MemberProVendor\Stripe\Capability::class,
+            \S2MemberProVendor\Stripe\Card::OBJECT_NAME => \S2MemberProVendor\Stripe\Card::class,
+            \S2MemberProVendor\Stripe\Charge::OBJECT_NAME => \S2MemberProVendor\Stripe\Charge::class,
+            \S2MemberProVendor\Stripe\Checkout\Session::OBJECT_NAME => \S2MemberProVendor\Stripe\Checkout\Session::class,
+            \S2MemberProVendor\Stripe\CountrySpec::OBJECT_NAME => \S2MemberProVendor\Stripe\CountrySpec::class,
+            \S2MemberProVendor\Stripe\Coupon::OBJECT_NAME => \S2MemberProVendor\Stripe\Coupon::class,
+            \S2MemberProVendor\Stripe\CreditNote::OBJECT_NAME => \S2MemberProVendor\Stripe\CreditNote::class,
+            \S2MemberProVendor\Stripe\Customer::OBJECT_NAME => \S2MemberProVendor\Stripe\Customer::class,
+            \S2MemberProVendor\Stripe\CustomerBalanceTransaction::OBJECT_NAME => \S2MemberProVendor\Stripe\CustomerBalanceTransaction::class,
+            \S2MemberProVendor\Stripe\Discount::OBJECT_NAME => \S2MemberProVendor\Stripe\Discount::class,
+            \S2MemberProVendor\Stripe\Dispute::OBJECT_NAME => \S2MemberProVendor\Stripe\Dispute::class,
+            \S2MemberProVendor\Stripe\EphemeralKey::OBJECT_NAME => \S2MemberProVendor\Stripe\EphemeralKey::class,
+            \S2MemberProVendor\Stripe\Event::OBJECT_NAME => \S2MemberProVendor\Stripe\Event::class,
+            \S2MemberProVendor\Stripe\ExchangeRate::OBJECT_NAME => \S2MemberProVendor\Stripe\ExchangeRate::class,
+            \S2MemberProVendor\Stripe\File::OBJECT_NAME => \S2MemberProVendor\Stripe\File::class,
+            \S2MemberProVendor\Stripe\File::OBJECT_NAME_ALT => \S2MemberProVendor\Stripe\File::class,
+            \S2MemberProVendor\Stripe\FileLink::OBJECT_NAME => \S2MemberProVendor\Stripe\FileLink::class,
+            \S2MemberProVendor\Stripe\Invoice::OBJECT_NAME => \S2MemberProVendor\Stripe\Invoice::class,
+            \S2MemberProVendor\Stripe\InvoiceItem::OBJECT_NAME => \S2MemberProVendor\Stripe\InvoiceItem::class,
+            \S2MemberProVendor\Stripe\InvoiceLineItem::OBJECT_NAME => \S2MemberProVendor\Stripe\InvoiceLineItem::class,
+            \S2MemberProVendor\Stripe\Issuing\Authorization::OBJECT_NAME => \S2MemberProVendor\Stripe\Issuing\Authorization::class,
+            \S2MemberProVendor\Stripe\Issuing\Card::OBJECT_NAME => \S2MemberProVendor\Stripe\Issuing\Card::class,
+            \S2MemberProVendor\Stripe\Issuing\CardDetails::OBJECT_NAME => \S2MemberProVendor\Stripe\Issuing\CardDetails::class,
+            \S2MemberProVendor\Stripe\Issuing\Cardholder::OBJECT_NAME => \S2MemberProVendor\Stripe\Issuing\Cardholder::class,
+            \S2MemberProVendor\Stripe\Issuing\Dispute::OBJECT_NAME => \S2MemberProVendor\Stripe\Issuing\Dispute::class,
+            \S2MemberProVendor\Stripe\Issuing\Transaction::OBJECT_NAME => \S2MemberProVendor\Stripe\Issuing\Transaction::class,
+            \S2MemberProVendor\Stripe\LoginLink::OBJECT_NAME => \S2MemberProVendor\Stripe\LoginLink::class,
+            \S2MemberProVendor\Stripe\Order::OBJECT_NAME => \S2MemberProVendor\Stripe\Order::class,
+            \S2MemberProVendor\Stripe\OrderItem::OBJECT_NAME => \S2MemberProVendor\Stripe\OrderItem::class,
+            \S2MemberProVendor\Stripe\OrderReturn::OBJECT_NAME => \S2MemberProVendor\Stripe\OrderReturn::class,
+            \S2MemberProVendor\Stripe\PaymentIntent::OBJECT_NAME => \S2MemberProVendor\Stripe\PaymentIntent::class,
+            \S2MemberProVendor\Stripe\PaymentMethod::OBJECT_NAME => \S2MemberProVendor\Stripe\PaymentMethod::class,
+            \S2MemberProVendor\Stripe\Payout::OBJECT_NAME => \S2MemberProVendor\Stripe\Payout::class,
+            \S2MemberProVendor\Stripe\Person::OBJECT_NAME => \S2MemberProVendor\Stripe\Person::class,
+            \S2MemberProVendor\Stripe\Plan::OBJECT_NAME => \S2MemberProVendor\Stripe\Plan::class,
+            \S2MemberProVendor\Stripe\Product::OBJECT_NAME => \S2MemberProVendor\Stripe\Product::class,
+            \S2MemberProVendor\Stripe\Radar\EarlyFraudWarning::OBJECT_NAME => \S2MemberProVendor\Stripe\Radar\EarlyFraudWarning::class,
+            \S2MemberProVendor\Stripe\Radar\ValueList::OBJECT_NAME => \S2MemberProVendor\Stripe\Radar\ValueList::class,
+            \S2MemberProVendor\Stripe\Radar\ValueListItem::OBJECT_NAME => \S2MemberProVendor\Stripe\Radar\ValueListItem::class,
+            \S2MemberProVendor\Stripe\Recipient::OBJECT_NAME => \S2MemberProVendor\Stripe\Recipient::class,
+            \S2MemberProVendor\Stripe\RecipientTransfer::OBJECT_NAME => \S2MemberProVendor\Stripe\RecipientTransfer::class,
+            \S2MemberProVendor\Stripe\Refund::OBJECT_NAME => \S2MemberProVendor\Stripe\Refund::class,
+            \S2MemberProVendor\Stripe\Reporting\ReportRun::OBJECT_NAME => \S2MemberProVendor\Stripe\Reporting\ReportRun::class,
+            \S2MemberProVendor\Stripe\Reporting\ReportType::OBJECT_NAME => \S2MemberProVendor\Stripe\Reporting\ReportType::class,
+            \S2MemberProVendor\Stripe\Review::OBJECT_NAME => \S2MemberProVendor\Stripe\Review::class,
+            \S2MemberProVendor\Stripe\SetupIntent::OBJECT_NAME => \S2MemberProVendor\Stripe\SetupIntent::class,
+            \S2MemberProVendor\Stripe\Sigma\ScheduledQueryRun::OBJECT_NAME => \S2MemberProVendor\Stripe\Sigma\ScheduledQueryRun::class,
+            \S2MemberProVendor\Stripe\SKU::OBJECT_NAME => \S2MemberProVendor\Stripe\SKU::class,
+            \S2MemberProVendor\Stripe\Source::OBJECT_NAME => \S2MemberProVendor\Stripe\Source::class,
+            \S2MemberProVendor\Stripe\SourceTransaction::OBJECT_NAME => \S2MemberProVendor\Stripe\SourceTransaction::class,
+            \S2MemberProVendor\Stripe\Subscription::OBJECT_NAME => \S2MemberProVendor\Stripe\Subscription::class,
+            \S2MemberProVendor\Stripe\SubscriptionItem::OBJECT_NAME => \S2MemberProVendor\Stripe\SubscriptionItem::class,
+            \S2MemberProVendor\Stripe\SubscriptionSchedule::OBJECT_NAME => \S2MemberProVendor\Stripe\SubscriptionSchedule::class,
+            \S2MemberProVendor\Stripe\TaxId::OBJECT_NAME => \S2MemberProVendor\Stripe\TaxId::class,
+            \S2MemberProVendor\Stripe\TaxRate::OBJECT_NAME => \S2MemberProVendor\Stripe\TaxRate::class,
+            \S2MemberProVendor\Stripe\ThreeDSecure::OBJECT_NAME => \S2MemberProVendor\Stripe\ThreeDSecure::class,
+            \S2MemberProVendor\Stripe\Terminal\ConnectionToken::OBJECT_NAME => \S2MemberProVendor\Stripe\Terminal\ConnectionToken::class,
+            \S2MemberProVendor\Stripe\Terminal\Location::OBJECT_NAME => \S2MemberProVendor\Stripe\Terminal\Location::class,
+            \S2MemberProVendor\Stripe\Terminal\Reader::OBJECT_NAME => \S2MemberProVendor\Stripe\Terminal\Reader::class,
+            \S2MemberProVendor\Stripe\Token::OBJECT_NAME => \S2MemberProVendor\Stripe\Token::class,
+            \S2MemberProVendor\Stripe\Topup::OBJECT_NAME => \S2MemberProVendor\Stripe\Topup::class,
+            \S2MemberProVendor\Stripe\Transfer::OBJECT_NAME => \S2MemberProVendor\Stripe\Transfer::class,
+            \S2MemberProVendor\Stripe\TransferReversal::OBJECT_NAME => \S2MemberProVendor\Stripe\TransferReversal::class,
+            \S2MemberProVendor\Stripe\UsageRecord::OBJECT_NAME => \S2MemberProVendor\Stripe\UsageRecord::class,
+            \S2MemberProVendor\Stripe\UsageRecordSummary::OBJECT_NAME => \S2MemberProVendor\Stripe\UsageRecordSummary::class,
+            \S2MemberProVendor\Stripe\WebhookEndpoint::OBJECT_NAME => \S2MemberProVendor\Stripe\WebhookEndpoint::class,
         ];
         if (self::isList($resp)) {
             $mapped = [];
@@ -134,7 +134,7 @@ abstract class Util
             if (isset($resp['object']) && is_string($resp['object']) && isset($types[$resp['object']])) {
                 $class = $types[$resp['object']];
             } else {
-                $class = \Stripe\StripeObject::class;
+                $class = \S2MemberProVendor\Stripe\StripeObject::class;
             }
             return $class::constructFrom($resp, $opts);
         } else {
@@ -208,7 +208,7 @@ abstract class Util
      */
     public static function objectsToIds($h)
     {
-        if ($h instanceof \Stripe\ApiResource) {
+        if ($h instanceof \S2MemberProVendor\Stripe\ApiResource) {
             return $h->id;
         } elseif (static::isList($h)) {
             $results = [];

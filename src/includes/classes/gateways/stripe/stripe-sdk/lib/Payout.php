@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class Payout
@@ -81,7 +81,7 @@ class Payout extends ApiResource
     const TYPE_CARD         = 'card';
 
     /**
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Payout The canceled payout.
      */

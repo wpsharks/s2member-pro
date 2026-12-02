@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class Order
@@ -42,7 +42,7 @@ class Order extends ApiResource
     use ApiOperations\Update;
 
     /**
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Order The paid order.
      */
@@ -55,7 +55,7 @@ class Order extends ApiResource
     }
 
     /**
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return OrderReturn The newly created return.
      */

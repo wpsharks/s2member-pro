@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class TaxId
@@ -69,7 +69,7 @@ class TaxId extends ApiResource
      * @param array|string $_id
      * @param array|string|null $_opts
      *
-     * @throws \Stripe\Exception\BadMethodCallException
+     * @throws \S2MemberProVendor\Stripe\Exception\BadMethodCallException
      */
     public static function retrieve($_id, $_opts = null)
     {

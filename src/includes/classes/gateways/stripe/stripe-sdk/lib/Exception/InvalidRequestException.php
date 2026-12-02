@@ -1,13 +1,13 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception;
+namespace S2MemberProVendor\Stripe\Exception;
 
 /**
  * InvalidRequestException is thrown when a request is initiated with invalid
  * parameters.
  *
- * @package Stripe\Exception
+ * @package S2MemberProVendor\Stripe\Exception
  */
 class InvalidRequestException extends ApiErrorException
 {
@@ -20,7 +20,7 @@ class InvalidRequestException extends ApiErrorException
      * @param int|null $httpStatus The HTTP status code.
      * @param string|null $httpBody The HTTP body as a string.
      * @param array|null $jsonBody The JSON deserialized body.
-     * @param array|\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
+     * @param array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
      * @param string|null $stripeCode The Stripe error code.
      * @param string|null $stripeParam The parameter related to the error.
      *

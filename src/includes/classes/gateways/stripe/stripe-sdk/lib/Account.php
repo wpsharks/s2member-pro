@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class Account
@@ -104,7 +104,7 @@ class Account extends ApiResource
      *     options array containing an `id` key.
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Account
      */
@@ -121,7 +121,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Account The rejected account.
      */
@@ -137,7 +137,7 @@ class Account extends ApiResource
      * @param array|null $clientId
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return StripeObject Object containing the response from the API.
      */
@@ -163,7 +163,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Capability
      */
@@ -190,7 +190,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Collection The list of capabilities.
      */
@@ -204,7 +204,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return BankAccount|Card
      */
@@ -219,7 +219,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return BankAccount|Card
      */
@@ -234,7 +234,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return BankAccount|Card
      */
@@ -249,7 +249,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return BankAccount|Card
      */
@@ -263,7 +263,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Collection The list of external accounts (BankAccount or Card).
      */
@@ -277,7 +277,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return LoginLink
      */
@@ -290,7 +290,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Collection The list of persons.
      */
@@ -308,7 +308,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Person
      */
@@ -323,7 +323,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Person
      */
@@ -338,7 +338,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Person
      */
@@ -353,7 +353,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Person
      */
@@ -367,7 +367,7 @@ class Account extends ApiResource
      * @param array|null $params
      * @param array|string|null $opts
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Collection The list of persons.
      */

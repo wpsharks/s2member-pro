@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Issuing;
+namespace S2MemberProVendor\Stripe\Issuing;
 
 /**
  * Class CardDetails
@@ -14,9 +14,9 @@ namespace Stripe\Issuing;
  * @property int $exp_year
  * @property string $number
  *
- * @package Stripe\Issuing
+ * @package S2MemberProVendor\Stripe\Issuing
  */
-class CardDetails extends \Stripe\ApiResource
+class CardDetails extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "issuing.card_details";
 }

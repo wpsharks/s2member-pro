@@ -1,12 +1,12 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception\OAuth;
+namespace S2MemberProVendor\Stripe\Exception\OAuth;
 
 /**
  * InvalidScopeException is thrown when an invalid scope parameter is provided.
  *
- * @package Stripe\Exception\OAuth
+ * @package S2MemberProVendor\Stripe\Exception\OAuth
  */
 class InvalidScopeException extends OAuthErrorException
 {

@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Reporting;
+namespace S2MemberProVendor\Stripe\Reporting;
 
 /**
  * Class ReportRun
@@ -17,13 +17,13 @@ namespace Stripe\Reporting;
  * @property string $status
  * @property int $succeeded_at
  *
- * @package Stripe\Reporting
+ * @package S2MemberProVendor\Stripe\Reporting
  */
-class ReportRun extends \Stripe\ApiResource
+class ReportRun extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "reporting.report_run";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
 }

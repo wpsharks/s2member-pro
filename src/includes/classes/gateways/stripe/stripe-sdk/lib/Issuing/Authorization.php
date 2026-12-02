@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Issuing;
+namespace S2MemberProVendor\Stripe\Issuing;
 
 /**
  * Class Authorization
@@ -12,7 +12,7 @@ namespace Stripe\Issuing;
  * @property string $authorization_method
  * @property int $authorized_amount
  * @property string $authorized_currency
- * @property \Stripe\Collection $balance_transactions
+ * @property \S2MemberProVendor\Stripe\Collection $balance_transactions
  * @property Card $card
  * @property Cardholder $cardholder
  * @property int $created
@@ -21,29 +21,29 @@ namespace Stripe\Issuing;
  * @property bool $is_held_amount_controllable
  * @property bool $livemode
  * @property mixed $merchant_data
- * @property \Stripe\StripeObject $metadata
+ * @property \S2MemberProVendor\Stripe\StripeObject $metadata
  * @property int $pending_authorized_amount
  * @property int $pending_held_amount
  * @property mixed $request_history
  * @property string $status
- * @property \Stripe\Collection $transactions
+ * @property \S2MemberProVendor\Stripe\Collection $transactions
  * @property mixed $verification_data
  *
- * @package Stripe\Issuing
+ * @package S2MemberProVendor\Stripe\Issuing
  */
-class Authorization extends \Stripe\ApiResource
+class Authorization extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "issuing.authorization";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 
     /**
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Authorization The approved authorization.
      */
@@ -59,7 +59,7 @@ class Authorization extends \Stripe\ApiResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Authorization The declined authorization.
      */

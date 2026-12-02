@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class Person
@@ -83,7 +83,7 @@ class Person extends ApiResource
      * @param array|string $_id
      * @param array|string|null $_opts
      *
-     * @throws \Stripe\Exception\BadMethodCallException
+     * @throws \S2MemberProVendor\Stripe\Exception\BadMethodCallException
      */
     public static function retrieve($_id, $_opts = null)
     {
@@ -98,7 +98,7 @@ class Person extends ApiResource
      * @param array|null $_params
      * @param array|string|null $_options
      *
-     * @throws \Stripe\Exception\BadMethodCallException
+     * @throws \S2MemberProVendor\Stripe\Exception\BadMethodCallException
      */
     public static function update($_id, $_params = null, $_options = null)
     {

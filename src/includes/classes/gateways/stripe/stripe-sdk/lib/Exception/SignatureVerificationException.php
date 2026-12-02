@@ -1,13 +1,13 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception;
+namespace S2MemberProVendor\Stripe\Exception;
 
 /**
  * SignatureVerificationException is thrown when the signature verification for
  * a webhook fails.
  *
- * @package Stripe\Exception
+ * @package S2MemberProVendor\Stripe\Exception
  */
 class SignatureVerificationException extends \Exception implements ExceptionInterface
 {

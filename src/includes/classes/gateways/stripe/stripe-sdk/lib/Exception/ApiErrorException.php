@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception;
+namespace S2MemberProVendor\Stripe\Exception;
 
 /**
  * Implements properties and methods common to all (non-SPL) Stripe exceptions.
@@ -23,7 +23,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
      * @param int|null $httpStatus The HTTP status code.
      * @param string|null $httpBody The HTTP body as a string.
      * @param array|null $jsonBody The JSON deserialized body.
-     * @param array|\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
+     * @param array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
      * @param string|null $stripeCode The Stripe error code.
      *
      * @return static
@@ -56,7 +56,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the Stripe error object.
      *
-     * @return \Stripe\ErrorObject|null
+     * @return \S2MemberProVendor\Stripe\ErrorObject|null
      */
     public function getError()
     {
@@ -66,7 +66,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the Stripe error object.
      *
-     * @param \Stripe\ErrorObject|null $error
+     * @param \S2MemberProVendor\Stripe\ErrorObject|null $error
      */
     public function setError($error)
     {
@@ -96,7 +96,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the HTTP headers array.
      *
-     * @return array|\Stripe\Util\CaseInsensitiveArray|null
+     * @return array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null
      */
     public function getHttpHeaders()
     {
@@ -106,7 +106,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the HTTP headers array.
      *
-     * @param array|\Stripe\Util\CaseInsensitiveArray|null $httpHeaders
+     * @param array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null $httpHeaders
      */
     public function setHttpHeaders($httpHeaders)
     {
@@ -176,7 +176,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the Stripe error code.
      *
-     * Cf. the `CODE_*` constants on {@see \Stripe\ErrorObject} for possible
+     * Cf. the `CODE_*` constants on {@see \S2MemberProVendor\Stripe\ErrorObject} for possible
      * values.
      *
      * @return string|null
@@ -214,6 +214,6 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
             return null;
         }
 
-        return \Stripe\ErrorObject::constructFrom($this->jsonBody['error']);
+        return \S2MemberProVendor\Stripe\ErrorObject::constructFrom($this->jsonBody['error']);
     }
 }

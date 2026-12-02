@@ -52,12 +52,11 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 		{
 			$stripe_api_version = '2019-10-08';
 
-			//260920.1753 Check only for an already-loaded Stripe SDK; do not trigger another plugin's registered Stripe autoloader.
-			if(!class_exists('Stripe\Stripe', false))
-				require_once dirname(__FILE__).'/stripe-sdk/init.php';
-			\Stripe\Stripe::setApiKey($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_secret_key']);
-			\Stripe\Stripe::setApiVersion($stripe_api_version);
-			\Stripe\Stripe::setAppInfo('WordPress s2Member Pro', WS_PLUGIN__S2MEMBER_PRO_VERSION, "https://s2member.com");
+			//261202.0313 Always load our private SDK so other Stripe integrations cannot share or overwrite our API configuration.
+			require_once dirname(__FILE__).'/stripe-sdk/init.php';
+			\S2MemberProVendor\Stripe\Stripe::setApiKey($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_secret_key']);
+			\S2MemberProVendor\Stripe\Stripe::setApiVersion($stripe_api_version);
+			\S2MemberProVendor\Stripe\Stripe::setAppInfo('WordPress s2Member Pro', WS_PLUGIN__S2MEMBER_PRO_VERSION, "https://s2member.com");
 		}
 
 		/**
@@ -307,7 +306,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			{
 				try
 				{
-					$intent = \Stripe\PaymentIntent::retrieve((string)$state['gateway_ids']['payment_intent_id']);
+					$intent = \S2MemberProVendor\Stripe\PaymentIntent::retrieve((string)$state['gateway_ids']['payment_intent_id']);
 					$metadata_generation = !empty($intent->metadata->s2member_gateway_checkout_generation) ? (int)$intent->metadata->s2member_gateway_checkout_generation : 1;
 					if((string)$intent->customer === (string)$customer_id && !empty($intent->metadata->s2member_gateway_checkout_id)
 					   && hash_equals((string)$gateway_checkout_id, (string)$intent->metadata->s2member_gateway_checkout_id) && $metadata_generation === (int)$generation)
@@ -322,7 +321,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			$params = array('customer' => $customer_id, 'limit' => 100);
 			if(!empty($state['created_at']))
 				$params['created'] = array('gte' => max(0, (int)$state['created_at'] - 60));
-			$intents = \Stripe\PaymentIntent::all($params); //260830.0308 Let lookup failures abort checkout instead of risking a duplicate object.
+			$intents = \S2MemberProVendor\Stripe\PaymentIntent::all($params); //260830.0308 Let lookup failures abort checkout instead of risking a duplicate object.
 			if(!empty($intents->data) && is_array($intents->data))
 				foreach($intents->data as $intent)
 				{
@@ -359,7 +358,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			{
 				try
 				{
-					$subscription = \Stripe\Subscription::retrieve((string)$state['gateway_ids']['subscription_id']);
+					$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve((string)$state['gateway_ids']['subscription_id']);
 					$metadata_generation = !empty($subscription->metadata->s2member_gateway_checkout_generation) ? (int)$subscription->metadata->s2member_gateway_checkout_generation : 1;
 					if((string)$subscription->customer !== (string)$customer_id || empty($subscription->metadata->s2member_gateway_checkout_id)
 					   || !hash_equals((string)$gateway_checkout_id, (string)$subscription->metadata->s2member_gateway_checkout_id) || $metadata_generation !== (int)$generation)
@@ -376,14 +375,14 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				$params = array('customer' => $customer_id, 'status' => 'all', 'limit' => 100);
 				if(!empty($state['created_at']))
 					$params['created'] = array('gte' => max(0, (int)$state['created_at'] - 60));
-				$subscriptions = \Stripe\Subscription::all($params); //260830.0308 Let lookup failures abort checkout instead of risking a duplicate object.
+				$subscriptions = \S2MemberProVendor\Stripe\Subscription::all($params); //260830.0308 Let lookup failures abort checkout instead of risking a duplicate object.
 				if(!empty($subscriptions->data) && is_array($subscriptions->data))
 					foreach($subscriptions->data as $_subscription)
 					{
 						$metadata_generation = !empty($_subscription->metadata->s2member_gateway_checkout_generation) ? (int)$_subscription->metadata->s2member_gateway_checkout_generation : 1;
 						if(!empty($_subscription->metadata->s2member_gateway_checkout_id) && hash_equals((string)$gateway_checkout_id, (string)$_subscription->metadata->s2member_gateway_checkout_id) && $metadata_generation === (int)$generation)
 						{
-							$subscription = \Stripe\Subscription::retrieve((string)$_subscription->id);
+							$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve((string)$_subscription->id);
 							break;
 						}
 					}
@@ -393,11 +392,11 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			//260830.0308 Subscription creation requests expand these objects; recovered subscriptions need equivalent expansion for the existing checkout handlers.
 			if(!empty($subscription->latest_invoice) && !is_object($subscription->latest_invoice))
-				$subscription->latest_invoice = \Stripe\Invoice::retrieve((string)$subscription->latest_invoice);
+				$subscription->latest_invoice = \S2MemberProVendor\Stripe\Invoice::retrieve((string)$subscription->latest_invoice);
 			if(!empty($subscription->latest_invoice->payment_intent) && !is_object($subscription->latest_invoice->payment_intent))
-				$subscription->latest_invoice->payment_intent = \Stripe\PaymentIntent::retrieve((string)$subscription->latest_invoice->payment_intent);
+				$subscription->latest_invoice->payment_intent = \S2MemberProVendor\Stripe\PaymentIntent::retrieve((string)$subscription->latest_invoice->payment_intent);
 			if(!empty($subscription->pending_setup_intent) && !is_object($subscription->pending_setup_intent))
-				$subscription->pending_setup_intent = \Stripe\SetupIntent::retrieve((string)$subscription->pending_setup_intent);
+				$subscription->pending_setup_intent = \S2MemberProVendor\Stripe\SetupIntent::retrieve((string)$subscription->pending_setup_intent);
 
 			return $subscription;
 		}
@@ -435,14 +434,14 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					{
 						try
 						{
-							$customer = \Stripe\Customer::retrieve((string)$gateway_checkout_state['gateway_ids']['customer_id']);
+							$customer = \S2MemberProVendor\Stripe\Customer::retrieve((string)$gateway_checkout_state['gateway_ids']['customer_id']);
 						}
 						catch(exception $exception)
 						{
 							$customer = ''; // A stale local ID must still fall through to metadata recovery.
 						}
 					}
-					if((empty($customer) || !is_object($customer)) && $email && is_object($customers = \Stripe\Customer::all(array('email' => (string)$email, 'limit' => 100))) && !empty($customers->data) && is_array($customers->data))
+					if((empty($customer) || !is_object($customer)) && $email && is_object($customers = \S2MemberProVendor\Stripe\Customer::all(array('email' => (string)$email, 'limit' => 100))) && !empty($customers->data) && is_array($customers->data))
 						foreach($customers->data as $_customer)
 							if(empty($_customer->deleted) && !empty($_customer->metadata->s2member_gateway_checkout_id)
 							   && hash_equals($gateway_checkout_id, (string)$_customer->metadata->s2member_gateway_checkout_id))
@@ -457,7 +456,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				{
 					try
 					{
-						$customer = \Stripe\Customer::retrieve($customer_id);
+						$customer = \S2MemberProVendor\Stripe\Customer::retrieve($customer_id);
 					}
 					catch(exception $exception)
 					{
@@ -471,7 +470,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				{
 					try
 					{
-						if(is_object($customers = \Stripe\Customer::all(array('email' => $email, 'limit' => 1))))
+						if(is_object($customers = \S2MemberProVendor\Stripe\Customer::all(array('email' => $email, 'limit' => 1))))
 							$customer = (isset($customers->data[0])) ? $customers->data[0] : '';
 					}
 					catch(exception $exception)
@@ -509,7 +508,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 						);
 					}
 					//260830.0135 Customer creation is part of the same durable checkout; retry it idempotently if Stripe created the Customer but its response was lost.
-					$customer = \Stripe\Customer::create($args, $gateway_checkout_id ? array('idempotency_key' => 's2member-cus-'.$gateway_checkout_id) : array());
+					$customer = \S2MemberProVendor\Stripe\Customer::create($args, $gateway_checkout_id ? array('idempotency_key' => 's2member-cus-'.$gateway_checkout_id) : array());
 				}
 				if($gateway_checkout_state && is_object($customer) && !empty($customer->id))
 					self::update_gateway_checkout((string)$gateway_checkout_state['id'], array('customer_id' => (string)$customer->id));
@@ -563,7 +562,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try // Attempt to update the customer's source token.
 			{
-				$customer         = \Stripe\Customer::retrieve($customer_id);
+				$customer         = \S2MemberProVendor\Stripe\Customer::retrieve($customer_id);
 				$customer->source = $source_token; // Update.
 
 				if($metadata) // Customer metadata?
@@ -691,7 +690,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				if(!trim($charge['statement_descriptor_suffix']))
 					unset($charge['statement_descriptor_suffix']);
 
-				$charge = \Stripe\Charge::create($charge);
+				$charge = \S2MemberProVendor\Stripe\Charge::create($charge);
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $charge);
 
 				return $charge; // Stripe charge object.
@@ -751,7 +750,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try // Obtain charge object; if possible.
 			{
-				$charge = \Stripe\Charge::retrieve($charge_id);
+				$charge = \S2MemberProVendor\Stripe\Charge::retrieve($charge_id);
 
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $charge);
 
@@ -801,7 +800,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			{
 				try // Try to find an existing plan.
 				{
-					$plan = \Stripe\Plan::retrieve($plan_id);
+					$plan = \S2MemberProVendor\Stripe\Plan::retrieve($plan_id);
 				}
 				catch(exception $exception) // Else create one.
 				{
@@ -824,7 +823,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					if($trial_period_days)
 						$plan['trial_period_days'] = $trial_period_days;
 
-					$plan = \Stripe\Plan::create($plan);
+					$plan = \S2MemberProVendor\Stripe\Plan::create($plan);
 				}
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $plan);
 
@@ -858,7 +857,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			self::init_stripe_sdk();
 			try
 			{
-				$setup_intent = \Stripe\SetupIntent::retrieve((string)$gateway_checkout_state['gateway_ids']['setup_intent_id']);
+				$setup_intent = \S2MemberProVendor\Stripe\SetupIntent::retrieve((string)$gateway_checkout_state['gateway_ids']['setup_intent_id']);
 				$payment_method_id = is_object($setup_intent) && !empty($setup_intent->payment_method)
 					? (is_object($setup_intent->payment_method) ? (string)$setup_intent->payment_method->id : (string)$setup_intent->payment_method) : '';
 				if(!is_object($setup_intent) || (string)$setup_intent->customer !== (string)$gateway_checkout_state['gateway_ids']['customer_id'])
@@ -875,7 +874,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					return _x('Card authentication is not complete for this checkout. Please try again.', 's2member-front', 's2member');
 				if(!empty($post_vars['pm_id']) && !hash_equals($payment_method_id, (string)$post_vars['pm_id']))
 					return _x('The card used for authentication does not match this checkout. Please reload and try again.', 's2member-front', 's2member');
-				$payment_method = \Stripe\PaymentMethod::retrieve($payment_method_id);
+				$payment_method = \S2MemberProVendor\Stripe\PaymentMethod::retrieve($payment_method_id);
 				if(!is_object($payment_method) || (string)$payment_method->customer !== (string)$gateway_checkout_state['gateway_ids']['customer_id'])
 					return _x('Stripe has not saved the authenticated card for this checkout. Please try again.', 's2member-front', 's2member');
 				$post_vars['pm_id'] = $payment_method_id;
@@ -907,13 +906,13 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			self::init_stripe_sdk();
 			try
 			{
-				$intent = \Stripe\SetupIntent::retrieve((string)$state['gateway_ids']['setup_intent_id']);
+				$intent = \S2MemberProVendor\Stripe\SetupIntent::retrieve((string)$state['gateway_ids']['setup_intent_id']);
 				if(!is_object($intent) || (string)$intent->customer !== (string)$state['gateway_ids']['customer_id'])
 					return '';
 				$code = !empty($intent->last_setup_error->code) ? (string)$intent->last_setup_error->code : '';
 				$decline_code = !empty($intent->last_setup_error->decline_code) ? (string)$intent->last_setup_error->decline_code : '';
 				//261128.2307 Record only provider status/error codes and bound IDs; never accept an error description or authentication result from the browser as authoritative.
-				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$state['id'], 'setup_intent_id' => (string)$intent->id), time(), array('status' => (string)$intent->status, 'code' => $code, 'decline_code' => $decline_code));
+				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$state['id'], 'setup_intent_id' => (string)$intent->id), time(), array('status' => (string)$intent->status, 'code' => $code, 'decline_code' => $decline_code), $intent);
 				if((string)$intent->status === 'requires_payment_method' && ($code === 'card_declined' || $decline_code !== ''))
 					return _x('Your card was declined. Please try again with a different card.', 's2member-front', 's2member');
 				if(in_array((string)$intent->status, array('requires_payment_method', 'canceled'), TRUE))
@@ -922,7 +921,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			}
 			catch(exception $exception)
 			{
-				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$state['id']), time(), 'Unable to retrieve SetupIntent status.');
+				self::log_entry(__FUNCTION__, time(), array('gateway_checkout_id' => (string)$state['id']), time(), 'Unable to retrieve SetupIntent status.', $exception);
 				return '';
 			}
 		}
@@ -948,7 +947,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			try
 			{
 				$setup_intent_id = !empty($gateway_checkout_state['gateway_ids']['setup_intent_id']) ? (string)$gateway_checkout_state['gateway_ids']['setup_intent_id'] : '';
-				$setup_intent = $setup_intent_id ? \Stripe\SetupIntent::retrieve($setup_intent_id) : self::create_setup_intent($customer_id, (string)$payment_method->id);
+				$setup_intent = $setup_intent_id ? \S2MemberProVendor\Stripe\SetupIntent::retrieve($setup_intent_id) : self::create_setup_intent($customer_id, (string)$payment_method->id);
 				if(!is_object($setup_intent))
 					return is_string($setup_intent) ? $setup_intent : _x('Unable to prepare card authentication. Please try again.', 's2member-front', 's2member');
 
@@ -980,7 +979,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				if(!is_object($authenticated) || (string)$authenticated->status !== 'succeeded')
 					return is_array($authenticated) && isset($authenticated['response']) ? (string)$authenticated['response'] : _x('Card authentication did not complete. Please try again.', 's2member-front', 's2member');
 
-				$attached = \Stripe\PaymentMethod::retrieve((string)$payment_method->id);
+				$attached = \S2MemberProVendor\Stripe\PaymentMethod::retrieve((string)$payment_method->id);
 				if(!is_object($attached) || (string)$attached->customer !== (string)$customer_id)
 					return _x('Stripe did not attach the authenticated card to this customer. Please try again.', 's2member-front', 's2member');
 				return $attached;
@@ -1087,7 +1086,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					{
 						try
 						{
-							$_invoice_item = \Stripe\InvoiceItem::retrieve((string)$gateway_checkout_state['gateway_ids']['invoice_item_id']);
+							$_invoice_item = \S2MemberProVendor\Stripe\InvoiceItem::retrieve((string)$gateway_checkout_state['gateway_ids']['invoice_item_id']);
 							$_generation = !empty($_invoice_item->metadata->s2member_gateway_checkout_generation) ? (int)$_invoice_item->metadata->s2member_gateway_checkout_generation : 1;
 							if((string)$_invoice_item->customer === (string)$customer_id && empty($_invoice_item->invoice) && !empty($_invoice_item->metadata->s2member_gateway_checkout_id)
 							   && hash_equals($gateway_checkout_id, (string)$_invoice_item->metadata->s2member_gateway_checkout_id) && $_generation === (int)$generation)
@@ -1102,7 +1101,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					{
 						try
 						{
-							$invoice_items = \Stripe\InvoiceItem::all(array('customer' => $customer_id, 'pending' => TRUE, 'limit' => 100));
+							$invoice_items = \S2MemberProVendor\Stripe\InvoiceItem::all(array('customer' => $customer_id, 'pending' => TRUE, 'limit' => 100));
 						}
 						catch(exception $exception)
 						{
@@ -1127,7 +1126,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				else
 				{
 					$idempotency_key = $gateway_checkout_id ? 's2member-trial-'.$gateway_checkout_id.'-'.$generation : ($stripe_request_id ? 's2member-trial-'.$stripe_request_id : md5(serialize($item)));
-					$invoice_item = \Stripe\InvoiceItem::create($item, array('idempotency_key' => $idempotency_key));
+					$invoice_item = \S2MemberProVendor\Stripe\InvoiceItem::create($item, array('idempotency_key' => $idempotency_key));
 					if($gateway_checkout_id && is_object($invoice_item) && !empty($invoice_item->id))
 						self::update_gateway_checkout($gateway_checkout_id, array('invoice_item_id' => (string)$invoice_item->id));
 				}
@@ -1135,7 +1134,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try // Attempt to create a new subscription for this customer.
 			{
-				$customer = \Stripe\Customer::retrieve($customer_id);
+				$customer = \S2MemberProVendor\Stripe\Customer::retrieve($customer_id);
 
 				if(!empty($post_vars['pm_id']))
 				{
@@ -1180,7 +1179,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					unset($subscription['default_payment_method']);
 
 				$idempotency_key = $gateway_checkout_id ? 's2member-sub-'.$gateway_checkout_id.'-'.$generation : ($stripe_request_id ? 's2member-sub-'.$stripe_request_id : md5(serialize($subscription)));
-				$subscription = \Stripe\Subscription::create($subscription, array('idempotency_key' => $idempotency_key));
+				$subscription = \S2MemberProVendor\Stripe\Subscription::create($subscription, array('idempotency_key' => $idempotency_key));
 				if($gateway_checkout_id && is_object($subscription) && !empty($subscription->id))
 				{
 					$gateway_ids = array('customer_id' => (string)$customer_id, 'subscription_id' => (string)$subscription->id);
@@ -1256,7 +1255,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			try // Obtain existing subscription object.
 			{
 				//260828.2016 Modern Stripe SDKs no longer expose subscriptions through Customer; retrieve directly and still verify the expected customer owns it.
-				$subscription = \Stripe\Subscription::retrieve($subscription_id);
+				$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve($subscription_id);
 				$subscription_customer = $subscription->customer;
 				$subscription_customer_id = is_object($subscription_customer) && !empty($subscription_customer->id) ? (string)$subscription_customer->id : (string)$subscription_customer;
 				if($subscription_customer_id !== (string)$customer_id)
@@ -1408,7 +1407,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				try
 				{
-					$setup_intent = \Stripe\SetupIntent::retrieve($pending_setup_intent);
+					$setup_intent = \S2MemberProVendor\Stripe\SetupIntent::retrieve($pending_setup_intent);
 				}
 				catch(exception $exception)
 				{
@@ -1714,9 +1713,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			try // Attempt to cancel the subscription for this customer.
 			{
 				// Check for draft/open invoice and void.
-				$subscription = \Stripe\Subscription::retrieve($subscription_id);
+				$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve($subscription_id);
 				if (!empty($subscription->latest_invoice)) {
-					$latest_invoice = \Stripe\Invoice::retrieve($subscription->latest_invoice);
+					$latest_invoice = \S2MemberProVendor\Stripe\Invoice::retrieve($subscription->latest_invoice);
 					// If draft, finalize to change status to "open".
 					if ($latest_invoice->status == 'draft') {
 						$latest_invoice = $latest_invoice->finalizeInvoice([
@@ -1730,12 +1729,12 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				// Delete subscription if cancel now, update if at period end.
 				if ($cancel_at_period_end) {
-					$subscription = \Stripe\Subscription::update(
+					$subscription = \S2MemberProVendor\Stripe\Subscription::update(
 						$subscription_id, 
 						array('cancel_at_period_end' => true)
 					);
 				} else {
-					$subscription = \Stripe\Subscription::retrieve($subscription_id);
+					$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve($subscription_id);
 					$subscription = $subscription->delete();
 				}
 
@@ -1779,7 +1778,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				if(!is_object($event) || empty($event->id))
 					throw new exception('Missing event ID.');
 
-				$event = \Stripe\Event::retrieve($event->id);
+				$event = \S2MemberProVendor\Stripe\Event::retrieve($event->id);
 
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $event);
 
@@ -1875,22 +1874,22 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			if($exception && is_string($exception))
 				return $exception;
 
-			if($exception instanceof Stripe\Exception\CardException)
+			if($exception instanceof S2MemberProVendor\Stripe\Exception\CardException)
 			{
 				$body  = $exception->getJsonBody();
 				$error = $body['error'];
 				return sprintf(_x('Error code: <code>%1$s</code>. %2$s.', 's2member-front', 's2member'), esc_html(trim($error['code'], '.')), esc_html(trim($error['message'], '.')));
 			}
-			if($exception instanceof Stripe\Exception\InvalidRequestException)
+			if($exception instanceof S2MemberProVendor\Stripe\Exception\InvalidRequestException)
 				return _x('Invalid parameters to Stripe; please contact the site owner.', 's2member-front', 's2member');
 
-			if($exception instanceof Stripe\Exception\AuthenticationException)
+			if($exception instanceof S2MemberProVendor\Stripe\Exception\AuthenticationException)
 				return _x('Invalid Stripe API keys; please contact the site owner.', 's2member-front', 's2member');
 
-			if($exception instanceof Stripe\Exception\ApiConnectionException)
+			if($exception instanceof S2MemberProVendor\Stripe\Exception\ApiConnectionException)
 				return _x('Network communication failure with Stripe; please try again.', 's2member-front', 's2member');
 
-			if($exception instanceof Stripe\Exception\ApiErrorException)
+			if($exception instanceof S2MemberProVendor\Stripe\Exception\ApiErrorException)
 				return _x('Stripe API error; please try again.', 's2member-front', 's2member');
 
 			return _x('Stripe error; please try again.', 's2member-front', 's2member');
@@ -1906,13 +1905,32 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 		 *
 		 * @param integer $output_time Output time.
 		 * @param mixed   $output_vars Output data/vars.
+		 * @param object|null $response_object Optional SDK response/exception for request ID correlation only.
 		 */
-		public static function log_entry($function, $input_time, $input_vars, $output_time, $output_vars)
+		public static function log_entry($function, $input_time, $input_vars, $output_time, $output_vars, $response_object = NULL)
 		{
 			global $current_site, $current_blog;
 
 			if(!$GLOBALS['WS_PLUGIN__']['s2member']['o']['gateway_debug_logs'])
 				return; // Nothing to do in this case.
+
+			//261202.0313 Identify the SDK actually loaded without exposing its filesystem location or any credentials.
+			$sdk_details = 'stripe_sdk_version: not_loaded' . "\n" . 'stripe_sdk_source: not_loaded' . "\n" . 'stripe_api_version: not_loaded';
+			if(class_exists('S2MemberProVendor\Stripe\Stripe', FALSE))
+			{
+				$sdk_class = new ReflectionClass('S2MemberProVendor\Stripe\Stripe');
+				$sdk_source = realpath($sdk_class->getFileName()) === realpath(dirname(__FILE__).'/stripe-sdk/lib/Stripe.php') ? 'bundled' : 'unexpected';
+				$sdk_details = 'stripe_sdk_version: '.\S2MemberProVendor\Stripe\Stripe::VERSION."\n".'stripe_sdk_source: '.$sdk_source."\n".'stripe_api_version: '.\S2MemberProVendor\Stripe\Stripe::getApiVersion();
+			}
+			//261202.0313 Correlate only the specific response or exception; never reuse a previous request ID or dump HTTP headers.
+			$response_object = $response_object === NULL ? $output_vars : $response_object;
+			$request_id = '';
+			if($response_object instanceof \S2MemberProVendor\Stripe\Exception\ApiErrorException)
+				$request_id = $response_object->getRequestId();
+			else if($response_object instanceof \S2MemberProVendor\Stripe\StripeObject && ($response = $response_object->getLastResponse()) && isset($response->headers['request-id']))
+				$request_id = $response->headers['request-id'];
+			if(is_string($request_id) && preg_match('/\Areq_[A-Za-z0-9_]{1,128}\z/', $request_id))
+				$sdk_details .= "\n".'stripe_request_id: '.$request_id;
 
 			$logt = c_ws_plugin__s2member_utilities::time_details();
 			$logv = c_ws_plugin__s2member_utilities::ver_details();
@@ -1926,10 +1944,13 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					if(($log = '-------- Function/Caller: ( '.$function.' ) --------'."\n"))
 						if(($log .= '-------- Input vars: ( '.date(DATE_RFC822, $input_time).' ) --------'."\n".print_r($input_vars, TRUE)."\n"))
 							if(($log .= '-------- Output string/vars: ( '.date(DATE_RFC822, $output_time).' ) --------'."\n".print_r($output_vars, TRUE)))
-								file_put_contents($logs_dir.'/'.$log2,
-								                  'LOG ENTRY: '.$logt."\n".$logv."\n".$logm."\n".$log4."\n".
-								                  c_ws_plugin__s2member_utils_logs::conceal_private_info($log)."\n\n",
-								                  FILE_APPEND);
+							{
+								//261202.0313 Also conceal Stripe-shaped credentials in existing log data and request URLs before writing; diagnostics do not need them.
+								$entry = 'LOG ENTRY: '.$logt."\n".$logv."\n".$logm."\n".$log4."\n".$sdk_details."\n".c_ws_plugin__s2member_utils_logs::conceal_private_info($log)."\n\n";
+								$entry = preg_replace('/\b(?:(?:sk|rk|pk)_(?:test|live)_[A-Za-z0-9_]+|whsec_[A-Za-z0-9_]+|(?:pi|seti)_[A-Za-z0-9_]+_secret_[A-Za-z0-9_]+)\b/', 'xxxxxxxx/stripe-secret', $entry);
+								if(is_string($entry))
+									file_put_contents($logs_dir.'/'.$log2, $entry, FILE_APPEND);
+							}
 		}
 
 		/**
@@ -2283,7 +2304,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try
 			{
-				$payment_method = \Stripe\PaymentMethod::retrieve($payment_method_id);
+				$payment_method = \S2MemberProVendor\Stripe\PaymentMethod::retrieve($payment_method_id);
 
 				if(!empty($payment_method->customer) && (string)$payment_method->customer !== (string)$customer_id)
 					throw new \Exception('This payment method is attached to a different Stripe customer and cannot be reused for this customer.');
@@ -2319,7 +2340,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try
 			{
-				$subscriptions = \Stripe\Subscription::all(array(
+				$subscriptions = \S2MemberProVendor\Stripe\Subscription::all(array(
 					'customer' => $customer_id,
 					'status'   => 'incomplete',
 					'limit'    => 100,
@@ -2371,7 +2392,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try
 			{
-				$payment_intent = \Stripe\PaymentIntent::retrieve($payment_intent_id);
+				$payment_intent = \S2MemberProVendor\Stripe\PaymentIntent::retrieve($payment_intent_id);
 
 				if(empty($payment_intent->invoice))
 				{
@@ -2380,7 +2401,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					return true;
 				}
 
-				$invoice = \Stripe\Invoice::retrieve($payment_intent->invoice);
+				$invoice = \S2MemberProVendor\Stripe\Invoice::retrieve($payment_intent->invoice);
 
 				if(empty($invoice->subscription) || strpos((string)$invoice->subscription, 'sub_') !== 0)
 				{
@@ -2391,7 +2412,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				try
 				{
-					$subscription = \Stripe\Subscription::retrieve($invoice->subscription);
+					$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve($invoice->subscription);
 				}
 				catch(exception $exception)
 				{
@@ -2413,7 +2434,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				if(!empty($subscription->latest_invoice))
 				{
-					$latest_invoice = \Stripe\Invoice::retrieve($subscription->latest_invoice);
+					$latest_invoice = \S2MemberProVendor\Stripe\Invoice::retrieve($subscription->latest_invoice);
 
 					if($latest_invoice->status === 'draft')
 						$latest_invoice = $latest_invoice->finalizeInvoice(array('auto_advance' => false));
@@ -2477,7 +2498,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try
 			{
-				$setup_intent = \Stripe\SetupIntent::retrieve($setup_intent_id);
+				$setup_intent = \S2MemberProVendor\Stripe\SetupIntent::retrieve($setup_intent_id);
 				if(!empty($setup_intent->customer) && !hash_equals((string)$customer_id, (string)$setup_intent->customer))
 					throw new \Exception('Stripe SetupIntent and Gateway Checkout customer IDs do not match.');
 
@@ -2490,7 +2511,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				try
 				{
-					$subscription = \Stripe\Subscription::retrieve($subscription_id);
+					$subscription = \S2MemberProVendor\Stripe\Subscription::retrieve($subscription_id);
 				}
 				catch(exception $exception)
 				{
@@ -2534,7 +2555,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					//260926.0457 Browser/webhook cleanup can race between retrieval and cancellation; accept either a provider-missing subscription or one that is still retrievable in a terminal canceled state.
 					try
 					{
-						$subscription_after_cancel = \Stripe\Subscription::retrieve((string)$subscription_id);
+						$subscription_after_cancel = \S2MemberProVendor\Stripe\Subscription::retrieve((string)$subscription_id);
 						if(is_object($subscription_after_cancel) && in_array((string)$subscription_after_cancel->status, array('canceled', 'incomplete_expired'), TRUE))
 						{
 							$canceled_subscription_id = (string)$subscription_id;
@@ -2543,7 +2564,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 							return TRUE;
 						}
 					}
-					catch(\Stripe\Exception\InvalidRequestException $exception)
+					catch(\S2MemberProVendor\Stripe\Exception\InvalidRequestException $exception)
 					{
 						if($exception->getStripeCode() === 'resource_missing')
 						{
@@ -2583,7 +2604,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 						'default_payment_method' => $payment_method_id,
 					),
 				);
-				$customer = \Stripe\Customer::update($customer_id, $customer_update);
+				$customer = \S2MemberProVendor\Stripe\Customer::update($customer_id, $customer_update);
 
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $customer);
 
@@ -2614,7 +2635,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			try {
 				// https://stripe.com/docs/api/subscriptions/update#update_subscription
-				$subscription = \Stripe\Subscription::update(
+				$subscription = \S2MemberProVendor\Stripe\Subscription::update(
 					$subscr_id,
 					['default_payment_method' => '']
 				);
@@ -2691,7 +2712,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					{
 						//260830.0052 Retryable PaymentIntents remain the same checkout object; a new card updates that object instead of creating another charge candidate.
 						if(in_array((string)$existing_intent->status, array('requires_payment_method', 'requires_confirmation'), TRUE) && (string)$existing_intent->payment_method !== (string)$pm_id)
-							$existing_intent = \Stripe\PaymentIntent::update($existing_intent->id, array('payment_method' => $pm_id));
+							$existing_intent = \S2MemberProVendor\Stripe\PaymentIntent::update($existing_intent->id, array('payment_method' => $pm_id));
 
 						self::update_gateway_checkout($gateway_checkout_id, array('customer_id' => (string)$cus_id, 'payment_intent_id' => (string)$existing_intent->id), (string)$existing_intent->status);
 						self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $existing_intent);
@@ -2714,7 +2735,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					unset($intent['statement_descriptor_suffix']);
 
 				$idempotency_key = $gateway_checkout_id ? 's2member-pi-'.$gateway_checkout_id.'-'.$generation : ($stripe_request_id ? 's2member-pi-'.$stripe_request_id : md5(serialize($intent)));
-				$intent = \Stripe\PaymentIntent::create($intent, array('idempotency_key' => $idempotency_key));
+				$intent = \S2MemberProVendor\Stripe\PaymentIntent::create($intent, array('idempotency_key' => $idempotency_key));
 				if($gateway_checkout_id && is_object($intent) && !empty($intent->id))
 					self::update_gateway_checkout($gateway_checkout_id, array('customer_id' => (string)$cus_id, 'payment_intent_id' => (string)$intent->id), !empty($intent->status) ? (string)$intent->status : '');
 
@@ -2785,7 +2806,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					'confirm'        => true,
 				);
 
-				$intent = \Stripe\SetupIntent::create($intent);
+				$intent = \S2MemberProVendor\Stripe\SetupIntent::create($intent);
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent);
 
 				return $intent; // Stripe charge object.
@@ -2816,7 +2837,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 			// If we don't have the intent's object, let's get it.
 			if (!is_object($intent))
-				$intent = \Stripe\SetupIntent::retrieve($seti_id);
+				$intent = \S2MemberProVendor\Stripe\SetupIntent::retrieve($seti_id);
 
 			// Do we have it?
 			if (!is_object($intent))
@@ -2832,7 +2853,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					return array('response' => self::error_message($exception), 'error' => TRUE);
 				}
 
-			self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent->status);
+			self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent->status, $intent);
 
 			// requires_action
 			// Pass the intent's client secret for stripe.handleCardStatus.
@@ -2893,7 +2914,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					return $global_response = array('response' => self::error_message($exception), 'error' => TRUE);
 				}
 		
-			self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent->status);
+			self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent->status, $intent);
 
 			// requires_action
 			// Pass the intent's client secret for stripe.handleCard...
@@ -2936,7 +2957,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			self::init_stripe_sdk();
 
 			// Get the intent
-			$intent = \Stripe\PaymentIntent::retrieve(
+			$intent = \S2MemberProVendor\Stripe\PaymentIntent::retrieve(
 				array(
 					'id'     => $pi_id,
 					// Expand this to get the subscription id: $intent->charges->data['0']['invoice']->subscription
@@ -2965,7 +2986,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			self::init_stripe_sdk();
 
 			// Get the intent
-			$intent = \Stripe\PaymentIntent::update($pi_id, $args);
+			$intent = \S2MemberProVendor\Stripe\PaymentIntent::update($pi_id, $args);
 
 			self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent);
 
@@ -2993,7 +3014,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			self::init_stripe_sdk();
 
 			// Get the intent
-			$intent = \Stripe\SetupIntent::update($seti_id, $args);
+			$intent = \S2MemberProVendor\Stripe\SetupIntent::update($seti_id, $args);
 
 			self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $intent);
 
@@ -3025,7 +3046,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			{
 				try // Try to find an existing product.
 				{
-					$product = \Stripe\Product::retrieve($product_id);
+					$product = \S2MemberProVendor\Stripe\Product::retrieve($product_id);
 				}
 				catch(exception $exception) // Else create one.
 				{
@@ -3038,7 +3059,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					if(!trim($product['statement_descriptor']))
 						unset($product['statement_descriptor']);
 
-					$product = \Stripe\Product::create($product);
+					$product = \S2MemberProVendor\Stripe\Product::create($product);
 				}
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $product);
 

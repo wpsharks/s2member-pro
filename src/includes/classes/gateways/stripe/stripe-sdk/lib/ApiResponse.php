@@ -1,9 +1,9 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
-use Stripe\Util\CaseInsensitiveArray;
+use S2MemberProVendor\Stripe\Util\CaseInsensitiveArray;
 
 /**
  * Class ApiResponse

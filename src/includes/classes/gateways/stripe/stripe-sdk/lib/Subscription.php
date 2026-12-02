@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class Subscription
@@ -81,7 +81,7 @@ class Subscription extends ApiResource
     /**
      * @param array|null $params
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Subscription The deleted subscription.
      */
@@ -91,7 +91,7 @@ class Subscription extends ApiResource
     }
 
     /**
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return Subscription The updated subscription.
      */

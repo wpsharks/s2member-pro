@@ -1,18 +1,18 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Terminal;
+namespace S2MemberProVendor\Stripe\Terminal;
 
 /**
  * Class ConnectionToken
  *
  * @property string $secret
  *
- * @package Stripe\Terminal
+ * @package S2MemberProVendor\Stripe\Terminal
  */
-class ConnectionToken extends \Stripe\ApiResource
+class ConnectionToken extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "terminal.connection_token";
 
-    use \Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
 }

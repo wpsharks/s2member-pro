@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Checkout;
+namespace S2MemberProVendor\Stripe\Checkout;
 
 /**
  * Class Session
@@ -23,12 +23,12 @@ namespace Stripe\Checkout;
  *
  * @package Stripe
  */
-class Session extends \Stripe\ApiResource
+class Session extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "checkout.session";
 
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
 
     /**
      * Possible string representations of submit type.

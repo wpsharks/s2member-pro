@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Issuing;
+namespace S2MemberProVendor\Stripe\Issuing;
 
 /**
  * Class Transaction
@@ -20,17 +20,17 @@ namespace Stripe\Issuing;
  * @property mixed $merchant_data
  * @property int $merchant_amount
  * @property string $merchant_currency
- * @property \Stripe\StripeObject $metadata
+ * @property \S2MemberProVendor\Stripe\StripeObject $metadata
  * @property string $type
  *
- * @package Stripe\Issuing
+ * @package S2MemberProVendor\Stripe\Issuing
  */
-class Transaction extends \Stripe\ApiResource
+class Transaction extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "issuing.transaction";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 }

@@ -77,7 +77,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 			{
 				try
 				{
-					if(\Stripe\WebhookSignature::verifyHeader($payload, $header, $secret, 300))
+					if(\S2MemberProVendor\Stripe\WebhookSignature::verifyHeader($payload, $header, $secret, 300))
 						return TRUE;
 				}
 				catch(\Exception $exception) {} //261117.0221 Invalid signature; try another configured secret without logging the body or secret.
@@ -185,7 +185,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 							//260619 Process pending subscriptions before the on-session duplicate-prevention window.
 							if(!empty($event->data->object)
-							   && ($stripe_invoice = $event->data->object) instanceof \Stripe\Invoice
+							   && ($stripe_invoice = $event->data->object) instanceof \S2MemberProVendor\Stripe\Invoice
 							   && !empty($stripe_invoice->customer) && !empty($stripe_invoice->subscription)
 							   && ($pending_subscr_details = c_ws_plugin__s2member_pro_stripe_utilities::get_pending_subscr_details($stripe_invoice->subscription))
 							   && is_object($stripe_subscription = c_ws_plugin__s2member_pro_stripe_utilities::get_customer_subscription($stripe_invoice->customer, $stripe_invoice->subscription))
@@ -218,7 +218,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 							}
 
 							if(!empty($event->data->object)
-							   && ($stripe_invoice = $event->data->object) instanceof \Stripe\Invoice
+							   && ($stripe_invoice = $event->data->object) instanceof \S2MemberProVendor\Stripe\Invoice
 							   && !empty($stripe_invoice->customer) && !empty($stripe_invoice->subscription)
 							   && ($stripe_invoice_total = number_format(c_ws_plugin__s2member_pro_stripe_utilities::cents_to_dollar_amount($stripe_invoice->total, $stripe_invoice->currency), 2, '.', '')) > 0
 							   && is_object($stripe_subscription = c_ws_plugin__s2member_pro_stripe_utilities::get_customer_subscription($stripe_invoice->customer, $stripe_invoice->subscription))
@@ -275,7 +275,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 							//260619 Log failed first-payment pending subscriptions explicitly.
 							if(!empty($event->data->object)
-							   && ($stripe_invoice = $event->data->object) instanceof \Stripe\Invoice
+							   && ($stripe_invoice = $event->data->object) instanceof \S2MemberProVendor\Stripe\Invoice
 							   && !empty($stripe_invoice->customer) && !empty($stripe_invoice->subscription)
 							   && ($pending_subscr_details = c_ws_plugin__s2member_pro_stripe_utilities::get_pending_subscr_details($stripe_invoice->subscription))
 							)
@@ -295,7 +295,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 							}
 
 							if(!empty($event->data->object)
-							   && ($stripe_invoice = $event->data->object) instanceof \Stripe\Invoice
+							   && ($stripe_invoice = $event->data->object) instanceof \S2MemberProVendor\Stripe\Invoice
 							   && !empty($stripe_invoice->customer) && !empty($stripe_invoice->subscription)
 							   && ($stripe_invoice_total = number_format(c_ws_plugin__s2member_pro_stripe_utilities::cents_to_dollar_amount($stripe_invoice->total, $stripe_invoice->currency), 2, '.', '')) > 0
 							   && is_object($stripe_subscription = c_ws_plugin__s2member_pro_stripe_utilities::get_customer_subscription($stripe_invoice->customer, $stripe_invoice->subscription))
@@ -315,7 +315,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 							}
 							else if(empty($processing)
 							   && !empty($event->data->object)
-							   && ($stripe_invoice = $event->data->object) instanceof \Stripe\Invoice
+							   && ($stripe_invoice = $event->data->object) instanceof \S2MemberProVendor\Stripe\Invoice
 							   && !empty($stripe_invoice->customer) && !empty($stripe_invoice->subscription)
 							)
 							{
@@ -331,7 +331,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 						case 'customer.deleted': // Customer deletions.
 
 							if(!empty($event->data->object)
-							   && ($stripe_customer = $event->data->object) instanceof \Stripe\Customer
+							   && ($stripe_customer = $event->data->object) instanceof \S2MemberProVendor\Stripe\Customer
 							   && ($ipn_signup_vars = c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars(0, $stripe_customer->id))
 							)
 							{
@@ -373,7 +373,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 							//260925.1847 A failed SetupIntent can leave a trialing pending subscription alive indefinitely; cancel only the subscription durably bound to this exact SetupIntent and Gateway Checkout.
 							if(!empty($event->data->object)
-							   && ($stripe_setup_intent = $event->data->object) instanceof \Stripe\SetupIntent
+							   && ($stripe_setup_intent = $event->data->object) instanceof \S2MemberProVendor\Stripe\SetupIntent
 							   && !empty($stripe_setup_intent->id) && !empty($stripe_setup_intent->customer)
 							)
 							{
@@ -383,7 +383,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 								try
 								{
-									$stripe_subscriptions = \Stripe\Subscription::all(array('customer' => (string)$stripe_setup_intent->customer, 'status' => 'all', 'limit' => 100));
+									$stripe_subscriptions = \S2MemberProVendor\Stripe\Subscription::all(array('customer' => (string)$stripe_setup_intent->customer, 'status' => 'all', 'limit' => 100));
 									$stripe_event_processed = TRUE; // A verified SetupIntent failure with no matching s2Member pending subscription requires no local action.
 
 									if(!empty($stripe_subscriptions->data) && is_array($stripe_subscriptions->data))
@@ -438,7 +438,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 							//260619 Process or discard pending subscriptions when Stripe changes their status.
 							if(!empty($event->data->object)
-							   && ($stripe_subscription = $event->data->object) instanceof \Stripe\Subscription
+							   && ($stripe_subscription = $event->data->object) instanceof \S2MemberProVendor\Stripe\Subscription
 							   && ($pending_subscr_details = c_ws_plugin__s2member_pro_stripe_utilities::get_pending_subscr_details($stripe_subscription->id))
 							)
 							{
@@ -477,7 +477,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 							//260619 Discard pending subscription details when Stripe deletes the subscription before activation.
 							if(!empty($event->data->object)
-							   && ($stripe_subscription = $event->data->object) instanceof \Stripe\Subscription
+							   && ($stripe_subscription = $event->data->object) instanceof \S2MemberProVendor\Stripe\Subscription
 							   && c_ws_plugin__s2member_pro_stripe_utilities::get_pending_subscr_details($stripe_subscription->id)
 							)
 							{
@@ -493,7 +493,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 							}
 
 							if(!empty($event->data->object)
-							   && ($stripe_subscription = $event->data->object) instanceof \Stripe\Subscription
+							   && ($stripe_subscription = $event->data->object) instanceof \S2MemberProVendor\Stripe\Subscription
 							   && ($ipn_signup_vars = c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars(0, $stripe_subscription->id))
 							)
 							{
@@ -550,7 +550,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 						case 'charge.refunded': // Customer refund (partial or full).
 
 							if(!empty($event->data->object)
-							   && ($stripe_charge = $event->data->object) instanceof \Stripe\Charge
+							   && ($stripe_charge = $event->data->object) instanceof \S2MemberProVendor\Stripe\Charge
 							   && !empty($stripe_charge->amount_refunded) && !empty($stripe_charge->customer)
 							   && ($ipn_signup_vars = c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars(0, $stripe_charge->customer))
 							)
@@ -599,7 +599,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 						case 'charge.dispute.created': // Customer dispute (chargeback).
 
 							if(!empty($event->data->object->charge)
-							   && ($stripe_charge = c_ws_plugin__s2member_pro_stripe_utilities::get_charge($event->data->object->charge)) instanceof \Stripe\Charge
+							   && ($stripe_charge = c_ws_plugin__s2member_pro_stripe_utilities::get_charge($event->data->object->charge)) instanceof \S2MemberProVendor\Stripe\Charge
 							   && !empty($stripe_charge->customer) // The charge that is being disputed must be associated with a customer that we know of.
 							   && ($ipn_signup_vars = c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars(0, $stripe_charge->customer))
 							)
@@ -842,7 +842,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 		 */
 		public static function _maybe_end_subscription_after_payment($customer_id, $stripe_subscription)
 		{
-			if(!$customer_id || !($stripe_subscription instanceof \Stripe\Subscription))
+			if(!$customer_id || !($stripe_subscription instanceof \S2MemberProVendor\Stripe\Subscription))
 				return ''; // Not possible.
 
 			// Non-recurring subscription

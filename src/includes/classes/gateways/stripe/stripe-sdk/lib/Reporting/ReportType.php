@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Reporting;
+namespace S2MemberProVendor\Stripe\Reporting;
 
 /**
  * Class ReportType
@@ -14,12 +14,12 @@ namespace Stripe\Reporting;
  * @property int $updated
  * @property string $version
  *
- * @package Stripe\Reporting
+ * @package S2MemberProVendor\Stripe\Reporting
  */
-class ReportType extends \Stripe\ApiResource
+class ReportType extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "reporting.report_type";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
 }

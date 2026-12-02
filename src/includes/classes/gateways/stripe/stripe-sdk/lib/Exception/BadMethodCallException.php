@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception;
+namespace S2MemberProVendor\Stripe\Exception;
 
 class BadMethodCallException extends \BadMethodCallException implements ExceptionInterface
 {

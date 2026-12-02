@@ -1,11 +1,11 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\HttpClient;
+namespace S2MemberProVendor\Stripe\HttpClient;
 
-use Stripe\Stripe;
-use Stripe\Exception;
-use Stripe\Util;
+use S2MemberProVendor\Stripe\Stripe;
+use S2MemberProVendor\Stripe\Exception;
+use S2MemberProVendor\Stripe\Util;
 
 // @codingStandardsIgnoreStart
 // PSR2 requires all constants be upper case. Sadly, the CURL_SSLVERSION
@@ -143,7 +143,7 @@ class CurlClient implements ClientInterface
      *
      * 1. string $rbody The response body
      * 2. integer $rcode The response status code
-     * 3. \Stripe\Util\CaseInsensitiveArray $rheaders The response headers
+     * 3. \S2MemberProVendor\Stripe\Util\CaseInsensitiveArray $rheaders The response headers
      * 4. integer $errno The curl error number
      * 5. string|null $message The curl error message
      * 6. boolean $shouldRetry Whether the request will be retried

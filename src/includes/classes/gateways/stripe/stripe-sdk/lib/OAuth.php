@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 abstract class OAuth
 {
@@ -35,7 +35,7 @@ abstract class OAuth
      * @param array|null $params
      * @param array|null $opts
      *
-     * @throws \Stripe\Exception\OAuth\OAuthErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\OAuth\OAuthErrorException if the request fails
      *
      * @return StripeObject Object containing the response from the API.
      */
@@ -58,7 +58,7 @@ abstract class OAuth
      * @param array|null $params
      * @param array|null $opts
      *
-     * @throws \Stripe\Exception\OAuth\OAuthErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\OAuth\OAuthErrorException if the request fails
      *
      * @return StripeObject Object containing the response from the API.
      */

@@ -28,7 +28,7 @@
     "friendsofphp/php-cs-fixer": "^2.15"
   },
   "autoload": {
-    "psr-4": { "Stripe\\" : "lib/" }
+    "psr-4": { "S2MemberProVendor\\Stripe\\" : "lib/" }
   },
   "extra": {
     "branch-alias": {

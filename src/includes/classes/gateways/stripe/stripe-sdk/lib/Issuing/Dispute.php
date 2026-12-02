@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Issuing;
+namespace S2MemberProVendor\Stripe\Issuing;
 
 /**
  * Class Dispute
@@ -13,19 +13,19 @@ namespace Stripe\Issuing;
  * @property string $currency
  * @property mixed $evidence
  * @property bool $livemode
- * @property \Stripe\StripeObject $metadata
+ * @property \S2MemberProVendor\Stripe\StripeObject $metadata
  * @property string $reason
  * @property string $status
  * @property Transaction $transaction
  *
- * @package Stripe\Issuing
+ * @package S2MemberProVendor\Stripe\Issuing
  */
-class Dispute extends \Stripe\ApiResource
+class Dispute extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "issuing.dispute";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 }

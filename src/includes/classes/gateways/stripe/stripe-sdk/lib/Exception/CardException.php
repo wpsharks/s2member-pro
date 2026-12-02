@@ -1,13 +1,13 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception;
+namespace S2MemberProVendor\Stripe\Exception;
 
 /**
  * CardException is thrown when a user enters a card that can't be charged for
  * some reason.
  *
- * @package Stripe\Exception
+ * @package S2MemberProVendor\Stripe\Exception
  */
 class CardException extends ApiErrorException
 {
@@ -21,7 +21,7 @@ class CardException extends ApiErrorException
      * @param int|null $httpStatus The HTTP status code.
      * @param string|null $httpBody The HTTP body as a string.
      * @param array|null $jsonBody The JSON deserialized body.
-     * @param array|\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
+     * @param array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
      * @param string|null $stripeCode The Stripe error code.
      * @param string|null $declineCode The decline code.
      * @param string|null $stripeParam The parameter related to the error.

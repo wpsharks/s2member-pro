@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Issuing;
+namespace S2MemberProVendor\Stripe\Issuing;
 
 /**
  * Class Card
@@ -18,28 +18,28 @@ namespace Stripe\Issuing;
  * @property int $exp_year
  * @property string $last4
  * @property bool $livemode
- * @property \Stripe\StripeObject $metadata
+ * @property \S2MemberProVendor\Stripe\StripeObject $metadata
  * @property string $name
  * @property mixed $shipping
  * @property string $status
  * @property string $type
  *
- * @package Stripe\Issuing
+ * @package S2MemberProVendor\Stripe\Issuing
  */
-class Card extends \Stripe\ApiResource
+class Card extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "issuing.card";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 
     /**
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
      * @return CardDetails The card details associated with that issuing card.
      */
@@ -47,7 +47,7 @@ class Card extends \Stripe\ApiResource
     {
         $url = $this->instanceUrl() . '/details';
         list($response, $opts) = $this->_request('get', $url, $params, $options);
-        $obj = \Stripe\Util\Util::convertToStripeObject($response, $opts);
+        $obj = \S2MemberProVendor\Stripe\Util\Util::convertToStripeObject($response, $opts);
         $obj->setLastResponse($response);
         return $obj;
     }

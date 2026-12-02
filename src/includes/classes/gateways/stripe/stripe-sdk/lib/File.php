@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe;
+namespace S2MemberProVendor\Stripe;
 
 /**
  * Class File
@@ -43,19 +43,19 @@ class File extends ApiResource
      * @param array|null $params
      * @param array|string|null $options
      *
-     * @throws \Stripe\Exception\ApiErrorException if the request fails
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
      *
-     * @return \Stripe\File The created resource.
+     * @return \S2MemberProVendor\Stripe\File The created resource.
      */
     public static function create($params = null, $options = null)
     {
-        $opts = \Stripe\Util\RequestOptions::parse($options);
+        $opts = \S2MemberProVendor\Stripe\Util\RequestOptions::parse($options);
         if (is_null($opts->apiBase)) {
             $opts->apiBase = Stripe::$apiUploadBase;
         }
         // Manually flatten params, otherwise curl's multipart encoder will
         // choke on nested arrays.
-        $flatParams = array_column(\Stripe\Util\Util::flattenParams($params), 1, 0);
+        $flatParams = array_column(\S2MemberProVendor\Stripe\Util\Util::flattenParams($params), 1, 0);
         return static::_create($flatParams, $opts);
     }
 }

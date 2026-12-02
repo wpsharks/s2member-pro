@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Radar;
+namespace S2MemberProVendor\Stripe\Radar;
 
 /**
  * Class ValueList
@@ -19,15 +19,15 @@ namespace Stripe\Radar;
  * @property int $updated
  * @property string $updated_by
  *
- * @package Stripe\Radar
+ * @package S2MemberProVendor\Stripe\Radar
  */
-class ValueList extends \Stripe\ApiResource
+class ValueList extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "radar.value_list";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Delete;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Delete;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 }

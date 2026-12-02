@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Util;
+namespace S2MemberProVendor\Stripe\Util;
 
 /**
  * A basic random generator. This is in a separate class so we the generator

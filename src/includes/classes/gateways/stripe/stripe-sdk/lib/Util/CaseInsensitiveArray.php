@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Util;
+namespace S2MemberProVendor\Stripe\Util;
 
 /**
  * CaseInsensitiveArray is an array-like class that ignores case for keys.

@@ -1,13 +1,13 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Exception\OAuth;
+namespace S2MemberProVendor\Stripe\Exception\OAuth;
 
 /**
  * Implements properties and methods common to all (non-SPL) Stripe OAuth
  * exceptions.
  */
-abstract class OAuthErrorException extends \Stripe\Exception\ApiErrorException
+abstract class OAuthErrorException extends \S2MemberProVendor\Stripe\Exception\ApiErrorException
 {
     protected function constructErrorObject()
     {
@@ -15,6 +15,6 @@ abstract class OAuthErrorException extends \Stripe\Exception\ApiErrorException
             return null;
         }
 
-        return \Stripe\OAuthErrorObject::constructFrom($this->jsonBody);
+        return \S2MemberProVendor\Stripe\OAuthErrorObject::constructFrom($this->jsonBody);
     }
 }

@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Util;
+namespace S2MemberProVendor\Stripe\Util;
 
 /**
  * Describes a logger instance.

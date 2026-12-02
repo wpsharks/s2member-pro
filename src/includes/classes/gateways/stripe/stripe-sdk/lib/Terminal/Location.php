@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Terminal;
+namespace S2MemberProVendor\Stripe\Terminal;
 
 /**
  * Class Location
@@ -12,15 +12,15 @@ namespace Stripe\Terminal;
  * @property bool $deleted
  * @property string $display_name
  *
- * @package Stripe\Terminal
+ * @package S2MemberProVendor\Stripe\Terminal
  */
-class Location extends \Stripe\ApiResource
+class Location extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "terminal.location";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Delete;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Delete;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 }

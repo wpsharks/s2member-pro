@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Terminal;
+namespace S2MemberProVendor\Stripe\Terminal;
 
 /**
  * Class Reader
@@ -17,15 +17,15 @@ namespace Stripe\Terminal;
  * @property string $serial_number
  * @property string $status
  *
- * @package Stripe\Terminal
+ * @package S2MemberProVendor\Stripe\Terminal
  */
-class Reader extends \Stripe\ApiResource
+class Reader extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "terminal.reader";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Create;
-    use \Stripe\ApiOperations\Delete;
-    use \Stripe\ApiOperations\Retrieve;
-    use \Stripe\ApiOperations\Update;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Create;
+    use \S2MemberProVendor\Stripe\ApiOperations\Delete;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\Update;
 }

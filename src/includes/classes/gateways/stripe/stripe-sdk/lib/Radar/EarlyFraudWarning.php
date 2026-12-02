@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Radar;
+namespace S2MemberProVendor\Stripe\Radar;
 
 /**
  * Class EarlyFraudWarning
@@ -14,14 +14,14 @@ namespace Stripe\Radar;
  * @property string $fraud_type
  * @property bool $livemode
  *
- * @package Stripe\Radar
+ * @package S2MemberProVendor\Stripe\Radar
  */
-class EarlyFraudWarning extends \Stripe\ApiResource
+class EarlyFraudWarning extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "radar.early_fraud_warning";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
 
     /**
      * Possible string representations of an early fraud warning's fraud type.

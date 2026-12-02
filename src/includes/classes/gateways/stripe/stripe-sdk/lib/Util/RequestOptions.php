@@ -1,9 +1,9 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Util;
+namespace S2MemberProVendor\Stripe\Util;
 
-use Stripe\Exception;
+use S2MemberProVendor\Stripe\Exception;
 
 class RequestOptions
 {

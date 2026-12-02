@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\Sigma;
+namespace S2MemberProVendor\Stripe\Sigma;
 
 /**
  * Class Authorization
@@ -11,21 +11,21 @@ namespace Stripe\Sigma;
  * @property int $created
  * @property int $data_load_time
  * @property string $error
- * @property \Stripe\File $file
+ * @property \S2MemberProVendor\Stripe\File $file
  * @property bool $livemode
  * @property int $result_available_until
  * @property string $sql
  * @property string $status
  * @property string $title
  *
- * @package Stripe\Sigma
+ * @package S2MemberProVendor\Stripe\Sigma
  */
-class ScheduledQueryRun extends \Stripe\ApiResource
+class ScheduledQueryRun extends \S2MemberProVendor\Stripe\ApiResource
 {
     const OBJECT_NAME = "scheduled_query_run";
 
-    use \Stripe\ApiOperations\All;
-    use \Stripe\ApiOperations\Retrieve;
+    use \S2MemberProVendor\Stripe\ApiOperations\All;
+    use \S2MemberProVendor\Stripe\ApiOperations\Retrieve;
 
     public static function classUrl()
     {

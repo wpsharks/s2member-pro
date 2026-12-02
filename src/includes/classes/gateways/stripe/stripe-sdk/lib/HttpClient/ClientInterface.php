@@ -1,7 +1,7 @@
 <?php
 // @codingStandardsIgnoreFile
 
-namespace Stripe\HttpClient;
+namespace S2MemberProVendor\Stripe\HttpClient;
 
 interface ClientInterface
 {
@@ -13,8 +13,8 @@ interface ClientInterface
      * @param boolean $hasFile Whether or not $params references a file (via an @ prefix or
      *                         CURLFile)
      *
-     * @throws \Stripe\Exception\ApiConnectionException
-     * @throws \Stripe\Exception\UnexpectedValueException
+     * @throws \S2MemberProVendor\Stripe\Exception\ApiConnectionException
+     * @throws \S2MemberProVendor\Stripe\Exception\UnexpectedValueException
      * @return array An array whose first element is raw request body, second
      *    element is HTTP status code and third array of HTTP headers.
      */
