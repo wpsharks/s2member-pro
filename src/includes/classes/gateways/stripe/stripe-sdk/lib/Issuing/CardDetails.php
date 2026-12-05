@@ -1,10 +1,9 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\Issuing;
+namespace S2MemberPro\Stripe\Issuing;
 
 /**
- * Class CardDetails
+ * Class CardDetails.
  *
  * @property string $id
  * @property string $object
@@ -13,10 +12,8 @@ namespace S2MemberProVendor\Stripe\Issuing;
  * @property int $exp_month
  * @property int $exp_year
  * @property string $number
- *
- * @package S2MemberProVendor\Stripe\Issuing
  */
-class CardDetails extends \S2MemberProVendor\Stripe\ApiResource
+class CardDetails extends \S2MemberPro\Stripe\ApiResource
 {
-    const OBJECT_NAME = "issuing.card_details";
+    const OBJECT_NAME = 'issuing.card_details';
 }

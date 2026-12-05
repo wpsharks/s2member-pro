@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\ApiOperations;
+namespace S2MemberPro\Stripe\ApiOperations;
 
 /**
  * Trait for retrievable resources. Adds a `retrieve()` static method to the
@@ -12,19 +11,20 @@ namespace S2MemberProVendor\Stripe\ApiOperations;
 trait Retrieve
 {
     /**
-     * @param array|string $id The ID of the API resource to retrieve,
-     *     or an options array containing an `id` key.
-     * @param array|string|null $opts
-     *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
+     * @param array|string $id the ID of the API resource to retrieve,
+     *     or an options array containing an `id` key
+     * @param null|array|string $opts
      *
      * @return static
+     *
+     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
      */
     public static function retrieve($id, $opts = null)
     {
-        $opts = \S2MemberProVendor\Stripe\Util\RequestOptions::parse($opts);
+        $opts = \S2MemberPro\Stripe\Util\RequestOptions::parse($opts);
         $instance = new static($id, $opts);
         $instance->refresh();
+
         return $instance;
     }
 }

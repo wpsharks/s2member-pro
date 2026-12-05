@@ -1,22 +1,24 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\HttpClient;
+namespace S2MemberPro\Stripe\HttpClient;
 
 interface ClientInterface
 {
     /**
-     * @param string $method The HTTP method being used
+     * @param 'delete'|'get'|'post' $method The HTTP method being used
      * @param string $absUrl The URL being requested, including domain and protocol
      * @param array $headers Headers to be used in the request (full strings, not KV pairs)
      * @param array $params KV pairs for parameters. Can be nested for arrays and hashes
-     * @param boolean $hasFile Whether or not $params references a file (via an @ prefix or
+     * @param bool $hasFile Whether or not $params references a file (via an @ prefix or
      *                         CURLFile)
+     * @param 'v1'|'v2' $apiMode Specifies if this is a v1 or v2 request
+     * @param null|int $maxNetworkRetries
      *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiConnectionException
-     * @throws \S2MemberProVendor\Stripe\Exception\UnexpectedValueException
-     * @return array An array whose first element is raw request body, second
-     *    element is HTTP status code and third array of HTTP headers.
+     * @return array an array whose first element is raw request body, second
+     *    element is HTTP status code and third array of HTTP headers
+     *
+     * @throws \S2MemberPro\Stripe\Exception\ApiConnectionException
+     * @throws \S2MemberPro\Stripe\Exception\UnexpectedValueException
      */
-    public function request($method, $absUrl, $headers, $params, $hasFile);
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null);
 }

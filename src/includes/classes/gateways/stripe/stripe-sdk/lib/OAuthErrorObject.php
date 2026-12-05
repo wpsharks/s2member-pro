@@ -1,15 +1,12 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe;
+namespace S2MemberPro\Stripe;
 
 /**
- * Class OAuthErrorObject
+ * Class OAuthErrorObject.
  *
  * @property string $error
  * @property string $error_description
- *
- * @package Stripe
  */
 class OAuthErrorObject extends StripeObject
 {
@@ -17,15 +14,16 @@ class OAuthErrorObject extends StripeObject
      * Refreshes this object using the provided values.
      *
      * @param array $values
-     * @param null|string|array|Util\RequestOptions $opts
-     * @param boolean $partial Defaults to false.
+     * @param null|array|string|Util\RequestOptions $opts
+     * @param bool $partial defaults to false
+     * @param 'v1'|'v2' $apiMode
      */
-    public function refreshFrom($values, $opts, $partial = false)
+    public function refreshFrom($values, $opts, $partial = false, $apiMode = 'v1')
     {
         // Unlike most other API resources, the API will omit attributes in
         // error objects when they have a null value. We manually set default
         // values here to facilitate generic error handling.
-        $values = array_merge([
+        $values = \array_merge([
             'error' => null,
             'error_description' => null,
         ], $values);

@@ -1,11 +1,10 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\HttpClient;
+namespace S2MemberPro\Stripe\HttpClient;
 
-use S2MemberProVendor\Stripe\Stripe;
-use S2MemberProVendor\Stripe\Exception;
-use S2MemberProVendor\Stripe\Util;
+use S2MemberPro\Stripe\Exception;
+use S2MemberPro\Stripe\Stripe;
+use S2MemberPro\Stripe\Util;
 
 // @codingStandardsIgnoreStart
 // PSR2 requires all constants be upper case. Sadly, the CURL_SSLVERSION
@@ -15,41 +14,43 @@ use S2MemberProVendor\Stripe\Util;
 // defines them in cURL's source code.
 
 // Available since PHP 5.5.19 and 5.6.3
-if (!defined('CURL_SSLVERSION_TLSv1_2')) {
-    define('CURL_SSLVERSION_TLSv1_2', 6);
+if (!\defined('CURL_SSLVERSION_TLSv1_2')) {
+    \define('CURL_SSLVERSION_TLSv1_2', 6);
 }
 // @codingStandardsIgnoreEnd
 
 // Available since PHP 7.0.7 and cURL 7.47.0
-if (!defined('CURL_HTTP_VERSION_2TLS')) {
-    define('CURL_HTTP_VERSION_2TLS', 4);
+if (!\defined('CURL_HTTP_VERSION_2TLS')) {
+    \define('CURL_HTTP_VERSION_2TLS', 4);
 }
 
-class CurlClient implements ClientInterface
+class CurlClient implements ClientInterface, StreamingClientInterface
 {
-    private static $instance;
+    protected static $instance;
 
     public static function instance()
     {
-        if (!self::$instance) {
-            self::$instance = new self();
+        if (!static::$instance) {
+            static::$instance = new static();
         }
-        return self::$instance;
+
+        return static::$instance;
     }
 
     protected $defaultOptions;
+
+    /** @var Util\RandomGenerator */
+    protected $randomGenerator;
 
     protected $userAgentInfo;
 
     protected $enablePersistentConnections = true;
 
-    protected $enableHttp2 = null;
+    protected $enableHttp2;
 
-    protected $curlHandle = null;
+    protected $curlHandle;
 
-    protected $requestStatusCallback = null;
-
-    protected $randomGenerator;
+    protected $requestStatusCallback;
 
     /**
      * CurlClient constructor.
@@ -62,7 +63,8 @@ class CurlClient implements ClientInterface
      * Note that request() will silently ignore a non-callable, non-array $defaultOptions, and will
      * throw an exception if $defaultOptions returns a non-array value.
      *
-     * @param array|callable|null $defaultOptions
+     * @param null|array|callable $defaultOptions
+     * @param null|Util\RandomGenerator $randomGenerator
      */
     public function __construct($defaultOptions = null, $randomGenerator = null)
     {
@@ -80,9 +82,9 @@ class CurlClient implements ClientInterface
 
     public function initUserAgentInfo()
     {
-        $curlVersion = curl_version();
+        $curlVersion = \curl_version();
         $this->userAgentInfo = [
-            'httplib' =>  'curl ' . $curlVersion['version'],
+            'httplib' => 'curl ' . $curlVersion['version'],
             'ssllib' => $curlVersion['ssl_version'],
         ];
     }
@@ -98,7 +100,7 @@ class CurlClient implements ClientInterface
     }
 
     /**
-     * @return boolean
+     * @return bool
      */
     public function getEnablePersistentConnections()
     {
@@ -106,7 +108,7 @@ class CurlClient implements ClientInterface
     }
 
     /**
-     * @param boolean $enable
+     * @param bool $enable
      */
     public function setEnablePersistentConnections($enable)
     {
@@ -114,7 +116,7 @@ class CurlClient implements ClientInterface
     }
 
     /**
-     * @return boolean
+     * @return bool
      */
     public function getEnableHttp2()
     {
@@ -122,7 +124,7 @@ class CurlClient implements ClientInterface
     }
 
     /**
-     * @param boolean $enable
+     * @param bool $enable
      */
     public function setEnableHttp2($enable)
     {
@@ -130,7 +132,7 @@ class CurlClient implements ClientInterface
     }
 
     /**
-     * @return callable|null
+     * @return null|callable
      */
     public function getRequestStatusCallback()
     {
@@ -140,16 +142,17 @@ class CurlClient implements ClientInterface
     /**
      * Sets a callback that is called after each request. The callback will
      * receive the following parameters:
+     * <ol>
+     *   <li>string $rbody The response body</li>
+     *   <li>integer $rcode The response status code</li>
+     *   <li>\S2MemberPro\Stripe\Util\CaseInsensitiveArray $rheaders The response headers</li>
+     *   <li>integer $errno The curl error number</li>
+     *   <li>string|null $message The curl error message</li>
+     *   <li>boolean $shouldRetry Whether the request will be retried</li>
+     *   <li>integer $numRetries The number of the retry attempt</li>
+     * </ol>.
      *
-     * 1. string $rbody The response body
-     * 2. integer $rcode The response status code
-     * 3. \S2MemberProVendor\Stripe\Util\CaseInsensitiveArray $rheaders The response headers
-     * 4. integer $errno The curl error number
-     * 5. string|null $message The curl error message
-     * 6. boolean $shouldRetry Whether the request will be retried
-     * 7. integer $numRetries The number of the retry attempt
-     *
-     * @param callable|null $requestStatusCallback
+     * @param null|callable $requestStatusCallback
      */
     public function setRequestStatusCallback($requestStatusCallback)
     {
@@ -166,13 +169,15 @@ class CurlClient implements ClientInterface
 
     public function setTimeout($seconds)
     {
-        $this->timeout = (int) max($seconds, 0);
+        $this->timeout = (int) \max($seconds, 0);
+
         return $this;
     }
 
     public function setConnectTimeout($seconds)
     {
-        $this->connectTimeout = (int) max($seconds, 0);
+        $this->connectTimeout = (int) \max($seconds, 0);
+
         return $this;
     }
 
@@ -188,51 +193,97 @@ class CurlClient implements ClientInterface
 
     // END OF USER DEFINED TIMEOUTS
 
-    public function request($method, $absUrl, $headers, $params, $hasFile)
+    /**
+     * @param 'delete'|'get'|'post' $method
+     * @param string $absUrl
+     * @param string $params
+     * @param bool $hasFile
+     * @param 'v1'|'v2' $apiMode
+     */
+    private function constructUrlAndBody($method, $absUrl, $params, $hasFile, $apiMode)
     {
-        $method = strtolower($method);
-
-        $opts = [];
-        if (is_callable($this->defaultOptions)) { // call defaultOptions callback, set options to return value
-            $opts = call_user_func_array($this->defaultOptions, func_get_args());
-            if (!is_array($opts)) {
-                throw new Exception\UnexpectedValueException("Non-array value returned by defaultOptions CurlClient callback");
-            }
-        } elseif (is_array($this->defaultOptions)) { // set default curlopts from array
-            $opts = $this->defaultOptions;
-        }
-
         $params = Util\Util::objectsToIds($params);
-
-        if ($method == 'get') {
+        if ('post' === $method) {
+            $absUrl = Util\Util::utf8($absUrl);
             if ($hasFile) {
-                throw new Exception\UnexpectedValueException(
-                    "Issuing a GET request with a file parameter"
-                );
+                return [$absUrl, $params];
             }
-            $opts[CURLOPT_HTTPGET] = 1;
-            if (count($params) > 0) {
-                $encoded = Util\Util::encodeParameters($params);
-                $absUrl = "$absUrl?$encoded";
+            if ('v2' === $apiMode) {
+                if (\is_array($params) && 0 === \count($params)) {
+                    // Send a request with empty body if we have no params set
+                    // Setting the second parameter as null prevents the CURLOPT_POSTFIELDS
+                    // from being set with the '[]', which is result of `json_encode([]).
+                    return [$absUrl, null];
+                }
+
+                return [$absUrl, \json_encode($params)];
             }
-        } elseif ($method == 'post') {
-            $opts[CURLOPT_POST] = 1;
-            $opts[CURLOPT_POSTFIELDS] = $hasFile ? $params : Util\Util::encodeParameters($params);
-        } elseif ($method == 'delete') {
-            $opts[CURLOPT_CUSTOMREQUEST] = 'DELETE';
-            if (count($params) > 0) {
-                $encoded = Util\Util::encodeParameters($params);
-                $absUrl = "$absUrl?$encoded";
+
+            return [$absUrl, Util\Util::encodeParameters($params)];
+        }
+        if ($hasFile) {
+            throw new Exception\UnexpectedValueException("Unexpected. {$method} methods don't support file attachments");
+        }
+        if (0 === \count($params)) {
+            return [Util\Util::utf8($absUrl), null];
+        }
+        $encoded = Util\Util::encodeParameters($params, $apiMode);
+
+        $absUrl = "{$absUrl}?{$encoded}";
+        $absUrl = Util\Util::utf8($absUrl);
+
+        return [$absUrl, null];
+    }
+
+    private function calculateDefaultOptions($method, $absUrl, $headers, $params, $hasFile)
+    {
+        if (\is_callable($this->defaultOptions)) { // call defaultOptions callback, set options to return value
+            $ret = \call_user_func_array($this->defaultOptions, [$method, $absUrl, $headers, $params, $hasFile]);
+            if (!\is_array($ret)) {
+                throw new Exception\UnexpectedValueException('Non-array value returned by defaultOptions CurlClient callback');
             }
-        } else {
-            throw new Exception\UnexpectedValueException("Unrecognized method $method");
+
+            return $ret;
+        }
+        if (\is_array($this->defaultOptions)) { // set default curlopts from array
+            return $this->defaultOptions;
         }
 
-        // It is only safe to retry network failures on POST requests if we
-        // add an Idempotency-Key header
-        if (($method == 'post') && (Stripe::$maxNetworkRetries > 0)) {
-            if (!$this->hasHeader($headers, "Idempotency-Key")) {
-                array_push($headers, 'Idempotency-Key: ' . $this->randomGenerator->uuid());
+        return [];
+    }
+
+    private function constructCurlOptions($method, $absUrl, $headers, $body, $opts, $apiMode)
+    {
+        if ('get' === $method) {
+            $opts[\CURLOPT_HTTPGET] = 1;
+        } elseif ('post' === $method) {
+            $opts[\CURLOPT_POST] = 1;
+        } elseif ('delete' === $method) {
+            $opts[\CURLOPT_CUSTOMREQUEST] = 'DELETE';
+        } else {
+            throw new Exception\UnexpectedValueException("Unrecognized method {$method}");
+        }
+
+        if ($body) {
+            $opts[\CURLOPT_POSTFIELDS] = $body;
+        }
+        // inspired by https://github.com/stripe/stripe-php/issues/1817#issuecomment-2670463182
+        elseif (isset($opts[\CURLOPT_POST]) && 1 === $opts[\CURLOPT_POST]) {
+            $opts[\CURLOPT_POSTFIELDS] = '';
+        }
+
+        // this is a little verbose, but makes v1 vs v2 behavior really clear
+        if (!$this->hasHeader($headers, 'Idempotency-Key')) {
+            // all v2 requests should have an IK
+            if ('v2' === $apiMode) {
+                if ('post' === $method || 'delete' === $method) {
+                    $headers[] = 'Idempotency-Key: ' . $this->randomGenerator->uuid();
+                }
+            } else {
+                // v1 requests should keep old behavior for consistency
+                if ('post' === $method && Stripe::$maxNetworkRetries > 0) {
+                    $headers[] = 'Idempotency-Key: ' . $this->randomGenerator->uuid();
+                }
             }
         }
 
@@ -248,36 +299,255 @@ class CurlClient implements ClientInterface
         // we'll error under that condition. To compensate for that problem
         // for the time being, override cURL's behavior by simply always
         // sending an empty `Expect:` header.
-        array_push($headers, 'Expect: ');
+        $headers[] = 'Expect: ';
 
-        $absUrl = Util\Util::utf8($absUrl);
-        $opts[CURLOPT_URL] = $absUrl;
-        $opts[CURLOPT_RETURNTRANSFER] = true;
-        $opts[CURLOPT_CONNECTTIMEOUT] = $this->connectTimeout;
-        $opts[CURLOPT_TIMEOUT] = $this->timeout;
-        $opts[CURLOPT_HTTPHEADER] = $headers;
-        $opts[CURLOPT_CAINFO] = Stripe::getCABundlePath();
+        $opts[\CURLOPT_URL] = $absUrl;
+        $opts[\CURLOPT_RETURNTRANSFER] = true;
+        $opts[\CURLOPT_CONNECTTIMEOUT] = $this->connectTimeout;
+        $opts[\CURLOPT_TIMEOUT] = $this->timeout;
+        $opts[\CURLOPT_HTTPHEADER] = $headers;
+        $opts[\CURLOPT_CAINFO] = Stripe::getCABundlePath();
         if (!Stripe::getVerifySslCerts()) {
-            $opts[CURLOPT_SSL_VERIFYPEER] = false;
+            $opts[\CURLOPT_SSL_VERIFYPEER] = false;
         }
 
-        if (!isset($opts[CURLOPT_HTTP_VERSION]) && $this->getEnableHttp2()) {
+        if (!isset($opts[\CURLOPT_HTTP_VERSION]) && $this->getEnableHttp2()) {
             // For HTTPS requests, enable HTTP/2, if supported
-            $opts[CURLOPT_HTTP_VERSION] = CURL_HTTP_VERSION_2TLS;
+            $opts[\CURLOPT_HTTP_VERSION] = \CURL_HTTP_VERSION_2TLS;
         }
 
-        list($rbody, $rcode, $rheaders) = $this->executeRequestWithRetries($opts, $absUrl);
+        return $opts;
+    }
+
+    /**
+     * @param 'delete'|'get'|'post' $method
+     * @param string $absUrl
+     * @param array $headers
+     * @param array $params
+     * @param bool $hasFile
+     * @param 'v1'|'v2' $apiMode
+     */
+    private function constructRequest($method, $absUrl, $headers, $params, $hasFile, $apiMode)
+    {
+        $method = \strtolower($method);
+
+        $opts = $this->calculateDefaultOptions($method, $absUrl, $headers, $params, $hasFile);
+        list($absUrl, $body) = $this->constructUrlAndBody($method, $absUrl, $params, $hasFile, $apiMode);
+        $opts = $this->constructCurlOptions($method, $absUrl, $headers, $body, $opts, $apiMode);
+
+        return [$opts, $absUrl];
+    }
+
+    /**
+     * @param 'delete'|'get'|'post' $method
+     * @param string $absUrl
+     * @param array $headers
+     * @param array $params
+     * @param bool $hasFile
+     * @param 'v1'|'v2' $apiMode
+     * @param null|int $maxNetworkRetries
+     */
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+    {
+        list($opts, $absUrl) = $this->constructRequest($method, $absUrl, $headers, $params, $hasFile, $apiMode);
+        list($rbody, $rcode, $rheaders) = $this->executeRequestWithRetries($opts, $absUrl, $maxNetworkRetries);
 
         return [$rbody, $rcode, $rheaders];
     }
 
     /**
-     * @param array $opts cURL options
+     * @param 'delete'|'get'|'post' $method
+     * @param string $absUrl
+     * @param array $headers
+     * @param array $params
+     * @param bool $hasFile
+     * @param callable $readBodyChunk
+     * @param 'v1'|'v2' $apiMode
+     * @param null|int $maxNetworkRetries
      */
-    private function executeRequestWithRetries($opts, $absUrl)
+    public function requestStream($method, $absUrl, $headers, $params, $hasFile, $readBodyChunk, $apiMode = 'v1', $maxNetworkRetries = null)
+    {
+        list($opts, $absUrl) = $this->constructRequest($method, $absUrl, $headers, $params, $hasFile, $apiMode);
+        $opts[\CURLOPT_RETURNTRANSFER] = false;
+        list($rbody, $rcode, $rheaders) = $this->executeStreamingRequestWithRetries($opts, $absUrl, $readBodyChunk, $maxNetworkRetries);
+
+        return [$rbody, $rcode, $rheaders];
+    }
+
+    /**
+     * Curl permits sending \CURLOPT_HEADERFUNCTION, which is called with lines
+     * from the header and \CURLOPT_WRITEFUNCTION, which is called with bytes
+     * from the body. You usually want to handle the body differently depending
+     * on what was in the header.
+     *
+     * This function makes it easier to specify different callbacks depending
+     * on the contents of the heeder. After the header has been completely read
+     * and the body begins to stream, it will call $determineWriteCallback with
+     * the array of headers. $determineWriteCallback should, based on the
+     * headers it receives, return a "writeCallback" that describes what to do
+     * with the incoming HTTP response body.
+     *
+     * @param array $opts
+     * @param callable $determineWriteCallback
+     *
+     * @return array
+     */
+    private function useHeadersToDetermineWriteCallback($opts, $determineWriteCallback)
+    {
+        $rheaders = new Util\CaseInsensitiveArray();
+        $headerCallback = static function ($curl, $header_line) use (&$rheaders) {
+            return self::parseLineIntoHeaderArray($header_line, $rheaders);
+        };
+
+        $writeCallback = null;
+        $writeCallbackWrapper = static function ($curl, $data) use (&$writeCallback, &$rheaders, &$determineWriteCallback) {
+            if (null === $writeCallback) {
+                $writeCallback = \call_user_func_array($determineWriteCallback, [$rheaders]);
+            }
+
+            return \call_user_func_array($writeCallback, [$curl, $data]);
+        };
+
+        return [$headerCallback, $writeCallbackWrapper];
+    }
+
+    private static function parseLineIntoHeaderArray($line, &$headers)
+    {
+        if (false === \strpos($line, ':')) {
+            return \strlen($line);
+        }
+        list($key, $value) = \explode(':', \trim($line), 2);
+        $headers[\trim($key)] = \trim($value);
+
+        return \strlen($line);
+    }
+
+    /**
+     * Like `executeRequestWithRetries` except:
+     *   1. Does not buffer the body of a successful (status code < 300)
+     *      response into memory -- instead, calls the caller-provided
+     *      $readBodyChunk with each chunk of incoming data.
+     *   2. Does not retry if a network error occurs while streaming the
+     *      body of a successful response.
+     *
+     * @param array $opts cURL options
+     * @param string $absUrl
+     * @param callable $readBodyChunk
+     * @param null|int $maxNetworkRetries
+     *
+     * @return array
+     */
+    public function executeStreamingRequestWithRetries($opts, $absUrl, $readBodyChunk, $maxNetworkRetries = null)
+    {
+        /** @var bool */
+        $shouldRetry = false;
+        /** @var int */
+        $numRetries = 0;
+
+        // Will contain the bytes of the body of the last request
+        // if it was not successful and should not be retries
+        /** @var null|string */
+        $rbody = null;
+
+        // Status code of the last request
+        /** @var null|bool */
+        $rcode = null;
+
+        // Array of headers from the last request
+        /** @var null|array */
+        $lastRHeaders = null;
+
+        $errno = null;
+        $message = null;
+
+        $determineWriteCallback = function ($rheaders) use (&$readBodyChunk, &$shouldRetry, &$rbody, &$numRetries, &$rcode, &$lastRHeaders, &$errno, &$maxNetworkRetries) {
+            $lastRHeaders = $rheaders;
+            $errno = \curl_errno($this->curlHandle);
+
+            $rcode = \curl_getinfo($this->curlHandle, \CURLINFO_HTTP_CODE);
+
+            // Send the bytes from the body of a successful request to the caller-provided $readBodyChunk.
+            if ($rcode < 300) {
+                $rbody = null;
+
+                return static function ($curl, $data) use (&$readBodyChunk) {
+                    // Don't expose the $curl handle to the user, and don't require them to
+                    // return the length of $data.
+                    \call_user_func_array($readBodyChunk, [$data]);
+
+                    return \strlen($data);
+                };
+            }
+
+            $shouldRetry = $this->shouldRetry($errno, $rcode, $rheaders, $numRetries, $maxNetworkRetries);
+
+            // Discard the body from an unsuccessful request that should be retried.
+            if ($shouldRetry) {
+                return static function ($curl, $data) {
+                    return \strlen($data);
+                };
+            } else {
+                // Otherwise, buffer the body into $rbody. It will need to be parsed to determine
+                // which exception to throw to the user.
+                $rbody = '';
+
+                return static function ($curl, $data) use (&$rbody) {
+                    $rbody .= $data;
+
+                    return \strlen($data);
+                };
+            }
+        };
+
+        while (true) {
+            list($headerCallback, $writeCallback) = $this->useHeadersToDetermineWriteCallback($opts, $determineWriteCallback);
+            $opts[\CURLOPT_HEADERFUNCTION] = $headerCallback;
+            $opts[\CURLOPT_WRITEFUNCTION] = $writeCallback;
+
+            $shouldRetry = false;
+            $rbody = null;
+            $this->resetCurlHandle();
+            \curl_setopt_array($this->curlHandle, $opts);
+            $result = \curl_exec($this->curlHandle);
+            $errno = \curl_errno($this->curlHandle);
+            if (0 !== $errno) {
+                $message = \curl_error($this->curlHandle);
+            }
+            if (!$this->getEnablePersistentConnections()) {
+                $this->closeCurlHandle();
+            }
+
+            if (\is_callable($this->getRequestStatusCallback())) {
+                \call_user_func_array(
+                    $this->getRequestStatusCallback(),
+                    [$rbody, $rcode, $lastRHeaders, $errno, $message, $shouldRetry, $numRetries]
+                );
+            }
+
+            if ($shouldRetry) {
+                ++$numRetries;
+                $sleepSeconds = $this->sleepTime($numRetries, $lastRHeaders);
+                \usleep((int) ($sleepSeconds * 1000000));
+            } else {
+                break;
+            }
+        }
+
+        if (0 !== $errno) {
+            $this->handleCurlError($absUrl, $errno, $message, $numRetries);
+        }
+
+        return [$rbody, $rcode, $lastRHeaders];
+    }
+
+    /**
+     * @param array $opts cURL options
+     * @param string $absUrl
+     * @param null|int $maxNetworkRetries
+     */
+    public function executeRequestWithRetries($opts, $absUrl, $maxNetworkRetries = null)
     {
         $numRetries = 0;
-        $isPost = array_key_exists(CURLOPT_POST, $opts) && $opts[CURLOPT_POST] == 1;
 
         while (true) {
             $rcode = 0;
@@ -286,50 +556,44 @@ class CurlClient implements ClientInterface
 
             // Create a callback to capture HTTP headers for the response
             $rheaders = new Util\CaseInsensitiveArray();
-            $headerCallback = function ($curl, $header_line) use (&$rheaders) {
-                // Ignore the HTTP request line (HTTP/1.1 200 OK)
-                if (strpos($header_line, ":") === false) {
-                    return strlen($header_line);
-                }
-                list($key, $value) = explode(":", trim($header_line), 2);
-                $rheaders[trim($key)] = trim($value);
-                return strlen($header_line);
+            $headerCallback = static function ($curl, $header_line) use (&$rheaders) {
+                return CurlClient::parseLineIntoHeaderArray($header_line, $rheaders);
             };
-            $opts[CURLOPT_HEADERFUNCTION] = $headerCallback;
+            $opts[\CURLOPT_HEADERFUNCTION] = $headerCallback;
 
             $this->resetCurlHandle();
-            curl_setopt_array($this->curlHandle, $opts);
-            $rbody = curl_exec($this->curlHandle);
+            \curl_setopt_array($this->curlHandle, $opts);
+            $rbody = \curl_exec($this->curlHandle);
 
-            if ($rbody === false) {
-                $errno = curl_errno($this->curlHandle);
-                $message = curl_error($this->curlHandle);
+            if (false === $rbody) {
+                $errno = \curl_errno($this->curlHandle);
+                $message = \curl_error($this->curlHandle);
             } else {
-                $rcode = curl_getinfo($this->curlHandle, CURLINFO_HTTP_CODE);
+                $rcode = \curl_getinfo($this->curlHandle, \CURLINFO_HTTP_CODE);
             }
             if (!$this->getEnablePersistentConnections()) {
                 $this->closeCurlHandle();
             }
 
-            $shouldRetry = $this->shouldRetry($errno, $rcode, $rheaders, $numRetries);
+            $shouldRetry = $this->shouldRetry($errno, $rcode, $rheaders, $numRetries, $maxNetworkRetries);
 
-            if (is_callable($this->getRequestStatusCallback())) {
-                call_user_func_array(
+            if (\is_callable($this->getRequestStatusCallback())) {
+                \call_user_func_array(
                     $this->getRequestStatusCallback(),
                     [$rbody, $rcode, $rheaders, $errno, $message, $shouldRetry, $numRetries]
                 );
             }
 
             if ($shouldRetry) {
-                $numRetries += 1;
+                ++$numRetries;
                 $sleepSeconds = $this->sleepTime($numRetries, $rheaders);
-                usleep(intval($sleepSeconds * 1000000));
+                \usleep((int) ($sleepSeconds * 1000000));
             } else {
                 break;
             }
         }
 
-        if ($rbody === false) {
+        if (false === $rbody) {
             $this->handleCurlError($absUrl, $errno, $message, $numRetries);
         }
 
@@ -341,36 +605,41 @@ class CurlClient implements ClientInterface
      * @param int $errno
      * @param string $message
      * @param int $numRetries
+     *
      * @throws Exception\ApiConnectionException
      */
     private function handleCurlError($url, $errno, $message, $numRetries)
     {
         switch ($errno) {
-            case CURLE_COULDNT_CONNECT:
-            case CURLE_COULDNT_RESOLVE_HOST:
-            case CURLE_OPERATION_TIMEOUTED:
-                $msg = "Could not connect to Stripe ($url).  Please check your "
-                 . "internet connection and try again.  If this problem persists, "
-                 . "you should check Stripe's service status at "
-                 . "https://twitter.com/stripestatus, or";
-                break;
-            case CURLE_SSL_CACERT:
-            case CURLE_SSL_PEER_CERTIFICATE:
-                $msg = "Could not verify Stripe's SSL certificate.  Please make sure "
-                 . "that your network is not intercepting certificates.  "
-                 . "(Try going to $url in your browser.)  "
-                 . "If this problem persists,";
-                break;
-            default:
-                $msg = "Unexpected error communicating with Stripe.  "
-                 . "If this problem persists,";
-        }
-        $msg .= " let us know at support@stripe.com.";
+            case \CURLE_COULDNT_CONNECT:
+            case \CURLE_COULDNT_RESOLVE_HOST:
+            case \CURLE_OPERATION_TIMEOUTED:
+                $msg = "Could not connect to Stripe ({$url}).  Please check your "
+                    . 'internet connection and try again.  If this problem persists, '
+                    . "you should check Stripe's service status at "
+                    . 'https://twitter.com/stripestatus, or';
 
-        $msg .= "\n\n(Network error [errno $errno]: $message)";
+                break;
+
+            case \CURLE_SSL_CACERT:
+            case \CURLE_SSL_PEER_CERTIFICATE:
+                $msg = "Could not verify Stripe's SSL certificate.  Please make sure "
+                    . 'that your network is not intercepting certificates.  '
+                    . "(Try going to {$url} in your browser.)  "
+                    . 'If this problem persists,';
+
+                break;
+
+            default:
+                $msg = 'Unexpected error communicating with Stripe.  '
+                    . 'If this problem persists,';
+        }
+        $msg .= ' let us know at support@stripe.com.';
+
+        $msg .= "\n\n(Network error [errno {$errno}]: {$message})";
 
         if ($numRetries > 0) {
-            $msg .= "\n\nRequest was retried $numRetries times.";
+            $msg .= "\n\nRequest was retried {$numRetries} times.";
         }
 
         throw new Exception\ApiConnectionException($msg);
@@ -383,42 +652,48 @@ class CurlClient implements ClientInterface
      *
      * @param int $errno
      * @param int $rcode
-     * @param array|CaseInsensitiveArray $rheaders
+     * @param array|Util\CaseInsensitiveArray $rheaders
      * @param int $numRetries
+     * @param null|int $maxNetworkRetries
      *
      * @return bool
      */
-    private function shouldRetry($errno, $rcode, $rheaders, $numRetries)
+    private function shouldRetry($errno, $rcode, $rheaders, $numRetries, $maxNetworkRetries)
     {
-        if ($numRetries >= Stripe::getMaxNetworkRetries()) {
+        if (null === $maxNetworkRetries) {
+            // all calls from a StripeClient have a number here, so we only see `null` (and use the global configuration) if coming from a non-client call.
+            $maxNetworkRetries = Stripe::getMaxNetworkRetries();
+        }
+
+        if ($numRetries >= $maxNetworkRetries) {
             return false;
         }
 
         // Retry on timeout-related problems (either on open or read).
-        if ($errno === CURLE_OPERATION_TIMEOUTED) {
+        if (\CURLE_OPERATION_TIMEOUTED === $errno) {
             return true;
         }
 
         // Destination refused the connection, the connection was reset, or a
         // variety of other connection failures. This could occur from a single
         // saturated server, so retry in case it's intermittent.
-        if ($errno === CURLE_COULDNT_CONNECT) {
+        if (\CURLE_COULDNT_CONNECT === $errno) {
             return true;
         }
 
         // The API may ask us not to retry (eg; if doing so would be a no-op)
         // or advise us to retry (eg; in cases of lock timeouts); we defer to that.
         if (isset($rheaders['stripe-should-retry'])) {
-            if ($rheaders['stripe-should-retry'] === 'false') {
+            if ('false' === $rheaders['stripe-should-retry']) {
                 return false;
             }
-            if ($rheaders['stripe-should-retry'] === 'true') {
+            if ('true' === $rheaders['stripe-should-retry']) {
                 return true;
             }
         }
 
         // 409 Conflict
-        if ($rcode === 409) {
+        if (409 === $rcode) {
             return true;
         }
 
@@ -438,7 +713,7 @@ class CurlClient implements ClientInterface
      * Provides the number of seconds to wait before retrying a request.
      *
      * @param int $numRetries
-     * @param array|CaseInsensitiveArray $rheaders
+     * @param array|Util\CaseInsensitiveArray $rheaders
      *
      * @return int
      */
@@ -447,8 +722,8 @@ class CurlClient implements ClientInterface
         // Apply exponential backoff with $initialNetworkRetryDelay on the
         // number of $numRetries so far as inputs. Do not allow the number to exceed
         // $maxNetworkRetryDelay.
-        $sleepSeconds = min(
-            Stripe::getInitialNetworkRetryDelay() * 1.0 * pow(2, $numRetries - 1),
+        $sleepSeconds = \min(
+            Stripe::getInitialNetworkRetryDelay() * 1.0 * 2 ** ($numRetries - 1),
             Stripe::getMaxNetworkRetryDelay()
         );
 
@@ -457,12 +732,12 @@ class CurlClient implements ClientInterface
         $sleepSeconds *= 0.5 * (1 + $this->randomGenerator->randFloat());
 
         // But never sleep less than the base sleep seconds.
-        $sleepSeconds = max(Stripe::getInitialNetworkRetryDelay(), $sleepSeconds);
+        $sleepSeconds = \max(Stripe::getInitialNetworkRetryDelay(), $sleepSeconds);
 
         // And never sleep less than the time the API asks us to wait, assuming it's a reasonable ask.
-        $retryAfter = isset($rheaders['retry-after']) ? floatval($rheaders['retry-after']) : 0.0;
-        if (floor($retryAfter) == $retryAfter && $retryAfter <= Stripe::getMaxRetryAfter()) {
-            $sleepSeconds = max($sleepSeconds, $retryAfter);
+        $retryAfter = isset($rheaders['retry-after']) ? (float) ($rheaders['retry-after']) : 0.0;
+        if (\floor($retryAfter) === $retryAfter && $retryAfter <= Stripe::getMaxRetryAfter()) {
+            $sleepSeconds = \max($sleepSeconds, $retryAfter);
         }
 
         return $sleepSeconds;
@@ -474,7 +749,7 @@ class CurlClient implements ClientInterface
     private function initCurlHandle()
     {
         $this->closeCurlHandle();
-        $this->curlHandle = curl_init();
+        $this->curlHandle = \curl_init();
     }
 
     /**
@@ -482,10 +757,9 @@ class CurlClient implements ClientInterface
      */
     private function closeCurlHandle()
     {
-        if (!is_null($this->curlHandle)) {
-            //260816 curl_close() is a no-op on PHP 8+ and deprecated in PHP 8.5; PHP 5-7 still need it.
+        if (null !== $this->curlHandle) {
             if (PHP_VERSION_ID < 80000) {
-                curl_close($this->curlHandle);
+                \curl_close($this->curlHandle);
             }
             $this->curlHandle = null;
         }
@@ -497,8 +771,8 @@ class CurlClient implements ClientInterface
      */
     private function resetCurlHandle()
     {
-        if (!is_null($this->curlHandle) && $this->getEnablePersistentConnections()) {
-            curl_reset($this->curlHandle);
+        if (null !== $this->curlHandle && $this->getEnablePersistentConnections()) {
+            \curl_reset($this->curlHandle);
         } else {
             $this->initCurlHandle();
         }
@@ -507,14 +781,15 @@ class CurlClient implements ClientInterface
     /**
      * Indicates whether it is safe to use HTTP/2 or not.
      *
-     * @return boolean
+     * @return bool
      */
     private function canSafelyUseHttp2()
     {
         // Versions of curl older than 7.60.0 don't respect GOAWAY frames
         // (cf. https://github.com/curl/curl/issues/2416), which Stripe use.
-        $curlVersion = curl_version()['version'];
-        return (version_compare($curlVersion, '7.60.0') >= 0);
+        $curlVersion = \curl_version()['version'];
+
+        return \version_compare($curlVersion, '7.60.0') >= 0;
     }
 
     /**
@@ -522,12 +797,13 @@ class CurlClient implements ClientInterface
      *
      * @param string[] $headers
      * @param string $name
-     * @return boolean
+     *
+     * @return bool
      */
     private function hasHeader($headers, $name)
     {
         foreach ($headers as $header) {
-            if (strncasecmp($header, "{$name}: ", strlen($name) + 2) === 0) {
+            if (0 === \strncasecmp($header, "{$name}: ", \strlen($name) + 2)) {
                 return true;
             }
         }

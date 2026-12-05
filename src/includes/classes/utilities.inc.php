@@ -267,6 +267,11 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 				{
 					$map = array('D' => 'D', 'W' => 'W', 'M' => 'M', 'Y' => 'Y');
 					if($count < 1 || !isset($map[$unit])) throw new InvalidArgumentException('Invalid recurring billing interval.');
+					//261205.0637 PHP month/year addition can overflow into the following month; clamp to the last valid day instead.
+					if($unit === 'M' || $unit === 'Y') {
+						$target = $date->setDate((int)$date->format('Y'), (int)$date->format('n'), 1)->add(new DateInterval('P'.$count.$unit));
+						return $target->setDate((int)$target->format('Y'), (int)$target->format('n'), min((int)$date->format('j'), (int)$target->format('t')));
+					}
 					return $date->add(new DateInterval('P'.$count.$map[$unit]));
 				}
 

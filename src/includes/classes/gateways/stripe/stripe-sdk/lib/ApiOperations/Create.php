@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\ApiOperations;
+namespace S2MemberPro\Stripe\ApiOperations;
 
 /**
  * Trait for creatable resources. Adds a `create()` static method to the class.
@@ -11,12 +10,12 @@ namespace S2MemberProVendor\Stripe\ApiOperations;
 trait Create
 {
     /**
-     * @param array|null $params
-     * @param array|string|null $options
+     * @param null|array $params
+     * @param null|array|string $options
      *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
+     * @return static the created resource
      *
-     * @return static The created resource.
+     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
      */
     public static function create($params = null, $options = null)
     {
@@ -24,8 +23,9 @@ trait Create
         $url = static::classUrl();
 
         list($response, $opts) = static::_staticRequest('post', $url, $params, $options);
-        $obj = \S2MemberProVendor\Stripe\Util\Util::convertToStripeObject($response->json, $opts);
+        $obj = \S2MemberPro\Stripe\Util\Util::convertToStripeObject($response->json, $opts);
         $obj->setLastResponse($response);
+
         return $obj;
     }
 }

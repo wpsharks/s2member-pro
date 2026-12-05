@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\ApiOperations;
+namespace S2MemberPro\Stripe\ApiOperations;
 
 /**
  * Trait for listable resources. Adds a `all()` static method to the class.
@@ -11,27 +10,17 @@ namespace S2MemberProVendor\Stripe\ApiOperations;
 trait All
 {
     /**
-     * @param array|null $params
-     * @param array|string|null $opts
+     * @param null|array $params
+     * @param null|array|string $opts
      *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
+     * @return \S2MemberPro\Stripe\Collection of ApiResources
      *
-     * @return \S2MemberProVendor\Stripe\Collection of ApiResources
+     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
      */
     public static function all($params = null, $opts = null)
     {
-        self::_validateParams($params);
         $url = static::classUrl();
 
-        list($response, $opts) = static::_staticRequest('get', $url, $params, $opts);
-        $obj = \S2MemberProVendor\Stripe\Util\Util::convertToStripeObject($response->json, $opts);
-        if (!($obj instanceof \S2MemberProVendor\Stripe\Collection)) {
-            throw new \S2MemberProVendor\Stripe\Exception\UnexpectedValueException(
-                'Expected type ' . \S2MemberProVendor\Stripe\Collection::class . ', got "' . get_class($obj) . '" instead.'
-            );
-        }
-        $obj->setLastResponse($response);
-        $obj->setFilters($params);
-        return $obj;
+        return static::_requestPage($url, \S2MemberPro\Stripe\Collection::class, $params, $opts);
     }
 }

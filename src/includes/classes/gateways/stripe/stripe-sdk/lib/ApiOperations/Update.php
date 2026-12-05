@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\ApiOperations;
+namespace S2MemberPro\Stripe\ApiOperations;
 
 /**
  * Trait for updatable resources. Adds an `update()` static method and a
@@ -12,13 +11,13 @@ namespace S2MemberProVendor\Stripe\ApiOperations;
 trait Update
 {
     /**
-     * @param string $id The ID of the resource to update.
-     * @param array|null $params
-     * @param array|string|null $opts
+     * @param string $id the ID of the resource to update
+     * @param null|array $params
+     * @param null|array|string $opts
      *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
+     * @return static the updated resource
      *
-     * @return static The updated resource.
+     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
      */
     public static function update($id, $params = null, $opts = null)
     {
@@ -26,26 +25,32 @@ trait Update
         $url = static::resourceUrl($id);
 
         list($response, $opts) = static::_staticRequest('post', $url, $params, $opts);
-        $obj = \S2MemberProVendor\Stripe\Util\Util::convertToStripeObject($response->json, $opts);
+        $obj = \S2MemberPro\Stripe\Util\Util::convertToStripeObject($response->json, $opts);
         $obj->setLastResponse($response);
+
         return $obj;
     }
 
     /**
-     * @param array|string|null $opts
+     * @param null|array|string $opts
      *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
+     * @return static the saved resource
      *
-     * @return static The saved resource.
+     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
+     *
+     * @deprecated The `save` method is deprecated and will be removed in a
+     *     future major version of the library. Use the static method `update`
+     *     on the resource instead.
      */
     public function save($opts = null)
     {
         $params = $this->serializeParameters();
-        if (count($params) > 0) {
+        if (\count($params) > 0) {
             $url = $this->instanceUrl();
-            list($response, $opts) = $this->_request('post', $url, $params, $opts);
+            list($response, $opts) = $this->_request('post', $url, $params, $opts, ['save']);
             $this->refreshFrom($response, $opts);
         }
+
         return $this;
     }
 }

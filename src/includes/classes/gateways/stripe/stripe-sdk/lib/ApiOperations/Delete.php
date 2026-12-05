@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\ApiOperations;
+namespace S2MemberPro\Stripe\ApiOperations;
 
 /**
  * Trait for deletable resources. Adds a `delete()` method to the class.
@@ -11,12 +10,12 @@ namespace S2MemberProVendor\Stripe\ApiOperations;
 trait Delete
 {
     /**
-     * @param array|null $params
-     * @param array|string|null $opts
+     * @param null|array $params
+     * @param null|array|string $opts
      *
-     * @throws \S2MemberProVendor\Stripe\Exception\ApiErrorException if the request fails
+     * @return static the deleted resource
      *
-     * @return static The deleted resource.
+     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
      */
     public function delete($params = null, $opts = null)
     {
@@ -25,6 +24,7 @@ trait Delete
         $url = $this->instanceUrl();
         list($response, $opts) = $this->_request('delete', $url, $params, $opts);
         $this->refreshFrom($response, $opts);
+
         return $this;
     }
 }

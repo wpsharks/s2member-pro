@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\Exception;
+namespace S2MemberPro\Stripe\Exception;
 
 /**
  * Implements properties and methods common to all (non-SPL) Stripe exceptions.
@@ -19,12 +18,12 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Creates a new API error exception.
      *
-     * @param string $message The exception message.
-     * @param int|null $httpStatus The HTTP status code.
-     * @param string|null $httpBody The HTTP body as a string.
-     * @param array|null $jsonBody The JSON deserialized body.
-     * @param array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null $httpHeaders The HTTP headers array.
-     * @param string|null $stripeCode The Stripe error code.
+     * @param string $message the exception message
+     * @param null|int $httpStatus the HTTP status code
+     * @param null|string $httpBody the HTTP body as a string
+     * @param null|array $jsonBody the JSON deserialized body
+     * @param null|array|\S2MemberPro\Stripe\Util\CaseInsensitiveArray $httpHeaders the HTTP headers array
+     * @param null|string $stripeCode the Stripe error code
      *
      * @return static
      */
@@ -56,7 +55,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the Stripe error object.
      *
-     * @return \S2MemberProVendor\Stripe\ErrorObject|null
+     * @return null|\S2MemberPro\Stripe\ErrorObject
      */
     public function getError()
     {
@@ -66,7 +65,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the Stripe error object.
      *
-     * @param \S2MemberProVendor\Stripe\ErrorObject|null $error
+     * @param null|\S2MemberPro\Stripe\ErrorObject $error
      */
     public function setError($error)
     {
@@ -76,7 +75,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the HTTP body as a string.
      *
-     * @return string|null
+     * @return null|string
      */
     public function getHttpBody()
     {
@@ -86,7 +85,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the HTTP body as a string.
      *
-     * @param string|null $httpBody
+     * @param null|string $httpBody
      */
     public function setHttpBody($httpBody)
     {
@@ -96,7 +95,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the HTTP headers array.
      *
-     * @return array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null
+     * @return null|array|\S2MemberPro\Stripe\Util\CaseInsensitiveArray
      */
     public function getHttpHeaders()
     {
@@ -106,7 +105,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the HTTP headers array.
      *
-     * @param array|\S2MemberProVendor\Stripe\Util\CaseInsensitiveArray|null $httpHeaders
+     * @param null|array|\S2MemberPro\Stripe\Util\CaseInsensitiveArray $httpHeaders
      */
     public function setHttpHeaders($httpHeaders)
     {
@@ -116,7 +115,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the HTTP status code.
      *
-     * @return int|null
+     * @return null|int
      */
     public function getHttpStatus()
     {
@@ -126,7 +125,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the HTTP status code.
      *
-     * @param int|null $httpStatus
+     * @param null|int $httpStatus
      */
     public function setHttpStatus($httpStatus)
     {
@@ -136,7 +135,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the JSON deserialized body.
      *
-     * @return array|null
+     * @return null|array<string, mixed>
      */
     public function getJsonBody()
     {
@@ -146,7 +145,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the JSON deserialized body.
      *
-     * @param array|null $jsonBody
+     * @param null|array<string, mixed> $jsonBody
      */
     public function setJsonBody($jsonBody)
     {
@@ -156,7 +155,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the Stripe request ID.
      *
-     * @return string|null
+     * @return null|string
      */
     public function getRequestId()
     {
@@ -166,7 +165,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the Stripe request ID.
      *
-     * @param string|null $requestId
+     * @param null|string $requestId
      */
     public function setRequestId($requestId)
     {
@@ -176,10 +175,10 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Gets the Stripe error code.
      *
-     * Cf. the `CODE_*` constants on {@see \S2MemberProVendor\Stripe\ErrorObject} for possible
+     * Cf. the `CODE_*` constants on {@see \S2MemberPro\Stripe\ErrorObject} for possible
      * values.
      *
-     * @return string|null
+     * @return null|string
      */
     public function getStripeCode()
     {
@@ -189,7 +188,7 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
     /**
      * Sets the Stripe error code.
      *
-     * @param string|null $stripeCode
+     * @param null|string $stripeCode
      */
     public function setStripeCode($stripeCode)
     {
@@ -203,17 +202,19 @@ abstract class ApiErrorException extends \Exception implements ExceptionInterfac
      */
     public function __toString()
     {
-        $statusStr = ($this->getHttpStatus() == null) ? "" : "(Status {$this->getHttpStatus()}) ";
-        $idStr = ($this->getRequestId() == null) ? "" : "(Request {$this->getRequestId()}) ";
-        return "{$statusStr}{$idStr}{$this->getMessage()}";
+        $parentStr = parent::__toString();
+        $statusStr = (null === $this->getHttpStatus()) ? '' : "(Status {$this->getHttpStatus()}) ";
+        $idStr = (null === $this->getRequestId()) ? '' : "(Request {$this->getRequestId()}) ";
+
+        return "Error sending request to Stripe: {$statusStr}{$idStr}{$this->getMessage()}\n{$parentStr}";
     }
 
     protected function constructErrorObject()
     {
-        if (is_null($this->jsonBody) || !array_key_exists('error', $this->jsonBody)) {
+        if (null === $this->jsonBody || !\array_key_exists('error', $this->jsonBody)) {
             return null;
         }
 
-        return \S2MemberProVendor\Stripe\ErrorObject::constructFrom($this->jsonBody['error']);
+        return \S2MemberPro\Stripe\ErrorObject::constructFrom($this->jsonBody['error']);
     }
 }

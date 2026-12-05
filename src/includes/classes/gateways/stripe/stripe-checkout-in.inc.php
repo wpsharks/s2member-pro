@@ -139,7 +139,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 						   && hash_equals((string)$cleanup_gateway_id, (string)$latest_gateway_checkout_state['gateway_ids'][$cleanup_gateway_id_key]))
 						{
 							//260830.0135 The failed incomplete subscription was deliberately canceled, so the next card attempt must use a fresh Stripe subscription generation instead of recovering that canceled object.
-							c_ws_plugin__s2member_pro_stripe_utilities::advance_gateway_checkout_generation((string)$gateway_checkout_state['id'], 'subscription', array('subscription_id', 'payment_intent_id', 'setup_intent_id', 'invoice_item_id'));
+							c_ws_plugin__s2member_pro_stripe_utilities::advance_gateway_checkout_generation((string)$gateway_checkout_state['id'], 'subscription', array('subscription_id', 'payment_intent_id', 'setup_intent_id', 'invoice_item_id', 'invoice_id'));
 						}
 					}
 
@@ -279,7 +279,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 									// If we have an payment intent ID, maybe its requirement was resolved.
 									if(!empty($post_vars['pi_id'])) {
 										// Check status.
-										$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_payment_intent_status($post_vars['pi_id'], TRUE);
+										$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_subscription_payment_intent_status($post_vars['pi_id'], $post_vars['sub_id'], '', (string)@$gateway_checkout_state['gateway_ids']['invoice_id']);
 										// If we get an object, then the charge succeeded!
 										if(is_object($handle_intent_status))
 											$stripe_intent_succeeded = $handle_intent_status;
@@ -312,15 +312,11 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										if (!$global_response) {
 											// If we have a Payment Intent ID, let's try to update it and handle it again,
 											if(!empty($post_vars['pi_id'])) {
-												$stripe_intent = c_ws_plugin__s2member_pro_stripe_utilities::update_payment_intent($post_vars['pi_id'], array('payment_method'=>$payment_method->id, 'setup_future_usage' => 'off_session'));
-												if(!is_object($stripe_intent))
-													$global_response = array('response' => $stripe_intent, 'error' => TRUE);
-												else {
-													$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_payment_intent_status($post_vars['pi_id'], TRUE);
-													// If we get an object, then the charge succeeded!
-													if(is_object($handle_intent_status))
-														$stripe_intent_succeeded = $handle_intent_status;
-												}
+												//261203.0153 The invoice's default PaymentIntent is managed by Stripe Billing; select a replacement card in Stripe.js, not a server-side edit.
+												$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_subscription_payment_intent_status($post_vars['pi_id'], $post_vars['sub_id'], $payment_method->id, (string)@$gateway_checkout_state['gateway_ids']['invoice_id']);
+												if(is_object($handle_intent_status))
+													$stripe_intent_succeeded = $handle_intent_status;
+												else $global_response = $handle_intent_status;
 											}
 											// Or if we have a Setup Intent ID, let's try to update it and handle it again.
 											//261119.1721 A pre-subscription SetupIntent only authenticates the card; it cannot satisfy purchase fulfillment or skip Subscription::create.
@@ -351,17 +347,10 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 												// if I have a payment intent object, then handle it
 												if(!empty($stripe_subscription->latest_invoice->payment_intent) && is_object($stripe_intent = $stripe_subscription->latest_invoice->payment_intent)) {
-													if(!empty($post_vars['pm_id']) && empty($stripe_intent->payment_method)) {
-														$stripe_intent = c_ws_plugin__s2member_pro_stripe_utilities::update_payment_intent($stripe_intent->id, array('payment_method' => $post_vars['pm_id'], 'setup_future_usage' => 'off_session'));
-														if(!is_object($stripe_intent))
-															$global_response = array('response' => $stripe_intent, 'error' => TRUE);
-													}
-													if(!$global_response) {
-														$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_payment_intent_status($stripe_intent->id, TRUE);
-														// If we get an object, then the charge succeeded!
-														if(is_object($handle_intent_status))
-															$stripe_intent_succeeded = $handle_intent_status;
-													}
+													//261203.0153 The first invoice authenticates and saves the selected card; never edit its Stripe-managed PaymentIntent.
+													$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_subscription_payment_intent_status($stripe_intent->id, $stripe_subscription->id, (string)$post_vars['pm_id'], (string)$stripe_subscription->latest_invoice->id);
+													if(is_object($handle_intent_status))
+														$stripe_intent_succeeded = $handle_intent_status;
 												}
 												// else if I have a setup intent object, then handle it
 												elseif(!empty($stripe_subscription->pending_setup_intent) && is_object($setup_intent = $stripe_subscription->pending_setup_intent)) {
@@ -386,7 +375,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 									//260619 Keep first-payment subscriptions pending only for recoverable/in-progress Stripe intent statuses.
 									if(!isset($stripe_intent_succeeded) && !empty($handle_intent_status) && is_array($handle_intent_status) && !empty($stripe_subscription->id)
-									   && ((!empty($stripe_intent) && is_object($stripe_intent) && in_array((string)$stripe_intent->status, array('requires_action', 'processing'), TRUE))
+									   && ((!empty($stripe_intent) && is_object($stripe_intent) && (!empty($handle_intent_status['pending']) || in_array((string)$stripe_intent->status, array('requires_action', 'processing'), TRUE)))
 									       || (!empty($setup_intent) && is_object($setup_intent) && in_array((string)$setup_intent->status, array('requires_action', 'processing'), TRUE))))
 									{
 										$stripe_pending_subscr = TRUE;
@@ -414,15 +403,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										// If we just created the subscription, that's easy.
 										if (!empty($stripe_subscription->id))
 											$new__subscr_id = $stripe_subscription->id;
-										// If this was after a payment intent's 3DS, we need to get it from here...
-										elseif (!empty($stripe_intent_succeeded->charges->data['0']['invoice']->subscription))
-											$new__subscr_id = $stripe_intent_succeeded->charges->data['0']['invoice']->subscription;
-										// Setup intents objects don't have a way to find the subscription, so we'll try getting the one saved from the previous step.
+										//261203.0153 The signed Gateway Checkout restores the subscription ID; a PaymentIntent ID is not a subscription ID.
 										elseif (!empty($post_vars['sub_id']))
 											$new__subscr_id = $post_vars['sub_id'];
-										// Let's add this one as a last resort, in case we can use it in the future to identify the subscription... 
-										elseif (!empty($stripe_intent_succeeded->id))
-											$new__subscr_id = $stripe_intent_succeeded->id;
 									}
 								}
 
@@ -495,7 +478,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 									}
 									else
 									{
-										c_ws_plugin__s2member_utils_logs::log_entry('stripe-checkout', array('s2member_log' => array('Unable to store pending Stripe subscription details during existing-user checkout; attempting to cancel subscription.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $user_id));
+										//261203.0153 Never start browser confirmation when the durable pending membership could not be saved.
+										unset($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'], $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method'], $GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret']);
+										c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array(), time(), array('s2member_log' => array('Unable to store pending Stripe subscription details during existing-user checkout; attempting to cancel subscription.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $user_id));
 
 										if(!empty($new__subscr_cid) && !empty($new__subscr_id))
 											c_ws_plugin__s2member_pro_stripe_utilities::cancel_customer_subscription($new__subscr_cid, $new__subscr_id, FALSE);
@@ -595,7 +580,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 									// If we have an payment intent ID, maybe its requirement was resolved.
 									if(!empty($post_vars['pi_id'])) {
 										// Check status.
-										$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_payment_intent_status($post_vars['pi_id'], TRUE);
+										$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_subscription_payment_intent_status($post_vars['pi_id'], $post_vars['sub_id'], '', (string)@$gateway_checkout_state['gateway_ids']['invoice_id']);
 										// If we get an object, then the charge succeeded!
 										if(is_object($handle_intent_status))
 											$stripe_intent_succeeded = $handle_intent_status;
@@ -628,15 +613,11 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										if (!$global_response) {
 											// If we have a Payment Intent ID, let's try to update it and handle it again,
 											if(!empty($post_vars['pi_id'])) {
-												$stripe_intent = c_ws_plugin__s2member_pro_stripe_utilities::update_payment_intent($post_vars['pi_id'], array('payment_method'=>$payment_method->id, 'setup_future_usage' => 'off_session'));
-												if(!is_object($stripe_intent))
-													$global_response = array('response' => $stripe_intent, 'error' => TRUE);
-												else {
-													$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_payment_intent_status($post_vars['pi_id'], TRUE);
-													// If we get an object, then the charge succeeded!
-													if(is_object($handle_intent_status))
-														$stripe_intent_succeeded = $handle_intent_status;
-												}
+												//261203.0153 The invoice's default PaymentIntent is managed by Stripe Billing; select a replacement card in Stripe.js, not a server-side edit.
+												$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_subscription_payment_intent_status($post_vars['pi_id'], $post_vars['sub_id'], $payment_method->id, (string)@$gateway_checkout_state['gateway_ids']['invoice_id']);
+												if(is_object($handle_intent_status))
+													$stripe_intent_succeeded = $handle_intent_status;
+												else $global_response = $handle_intent_status;
 											}
 											// Or if we have a Setup Intent ID, let's try to update it and handle it again.
 											//261119.1721 A pre-subscription SetupIntent only authenticates the card; it cannot satisfy purchase fulfillment or skip Subscription::create.
@@ -667,17 +648,10 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 												// if I have a payment intent object, then handle it
 												if(!empty($stripe_subscription->latest_invoice->payment_intent) && is_object($stripe_intent = $stripe_subscription->latest_invoice->payment_intent)) {
-													if(!empty($post_vars['pm_id']) && empty($stripe_intent->payment_method)) {
-														$stripe_intent = c_ws_plugin__s2member_pro_stripe_utilities::update_payment_intent($stripe_intent->id, array('payment_method' => $post_vars['pm_id'], 'setup_future_usage' => 'off_session'));
-														if(!is_object($stripe_intent))
-															$global_response = array('response' => $stripe_intent, 'error' => TRUE);
-													}
-													if(!$global_response) {
-														$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_payment_intent_status($stripe_intent->id, TRUE);
-														// If we get an object, then the charge succeeded!
-														if(is_object($handle_intent_status))
-															$stripe_intent_succeeded = $handle_intent_status;
-													}
+													//261203.0153 The first invoice authenticates and saves the selected card; never edit its Stripe-managed PaymentIntent.
+													$handle_intent_status = c_ws_plugin__s2member_pro_stripe_utilities::handle_subscription_payment_intent_status($stripe_intent->id, $stripe_subscription->id, (string)$post_vars['pm_id'], (string)$stripe_subscription->latest_invoice->id);
+													if(is_object($handle_intent_status))
+														$stripe_intent_succeeded = $handle_intent_status;
 												}
 												// else if I have a setup intent object, then handle it
 												elseif(!empty($stripe_subscription->pending_setup_intent) && is_object($setup_intent = $stripe_subscription->pending_setup_intent)) {
@@ -702,7 +676,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 									//260619 Keep first-payment subscriptions pending only for recoverable/in-progress Stripe intent statuses.
 									if(!isset($stripe_intent_succeeded) && !empty($handle_intent_status) && is_array($handle_intent_status) && !empty($stripe_subscription->id)
-									   && ((!empty($stripe_intent) && is_object($stripe_intent) && in_array((string)$stripe_intent->status, array('requires_action', 'processing'), TRUE))
+									   && ((!empty($stripe_intent) && is_object($stripe_intent) && (!empty($handle_intent_status['pending']) || in_array((string)$stripe_intent->status, array('requires_action', 'processing'), TRUE)))
 									       || (!empty($setup_intent) && is_object($setup_intent) && in_array((string)$setup_intent->status, array('requires_action', 'processing'), TRUE))))
 									{
 										$stripe_pending_subscr = TRUE;
@@ -730,15 +704,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										// If we just created the subscription, that's easy.
 										if (!empty($stripe_subscription->id))
 											$new__subscr_id = $stripe_subscription->id;
-										// If this was after a payment intent's 3DS, we need to get it from here...
-										elseif (!empty($stripe_intent_succeeded->charges->data['0']['invoice']->subscription))
-											$new__subscr_id = $stripe_intent_succeeded->charges->data['0']['invoice']->subscription;
-										// Setup intents objects don't have a way to find the subscription, so we'll try getting the one saved from the previous step.
+										//261203.0153 The signed Gateway Checkout restores the subscription ID; a PaymentIntent ID is not a subscription ID.
 										elseif (!empty($post_vars['sub_id']))
 											$new__subscr_id = $post_vars['sub_id'];
-										// Let's add this one as a last resort, in case we can use it in the future to identify the subscription... 
-										elseif (!empty($stripe_intent_succeeded->id))
-											$new__subscr_id = $stripe_intent_succeeded->id;
 									}
 								}
 
@@ -894,7 +862,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										}
 										else
 										{
-											c_ws_plugin__s2member_utils_logs::log_entry('stripe-checkout', array('s2member_log' => array('Unable to store pending Stripe subscription details during new-user checkout; attempting to cancel subscription.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $new__user_id));
+											//261203.0153 Never start browser confirmation when the durable pending membership could not be saved.
+											unset($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'], $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method'], $GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret']);
+											c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array(), time(), array('s2member_log' => array('Unable to store pending Stripe subscription details during new-user checkout; attempting to cancel subscription.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $new__user_id));
 
 											if(!empty($new__subscr_cid) && !empty($new__subscr_id))
 												c_ws_plugin__s2member_pro_stripe_utilities::cancel_customer_subscription($new__subscr_cid, $new__subscr_id, FALSE);
@@ -916,10 +886,10 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 												wp_cache_delete($new__user_id, 'user_meta');
 												if(!c_ws_plugin__s2member_pro_stripe_utilities::pending_subscr_is_processed($new__subscr_id, $new__user_id))
 												{
-													c_ws_plugin__s2member_utils_logs::log_entry('stripe-checkout', array('s2member_log' => array('Unable to refresh pending Stripe subscription details while resuming a guest checkout.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $new__user_id));
+													c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array(), time(), array('s2member_log' => array('Unable to refresh pending Stripe subscription details while resuming a guest checkout.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $new__user_id));
 													$global_response = array('response' => _x('<strong>Oops.</strong> A problem occurred while resuming your payment. Please contact Support for assistance.', 's2member-front', 's2member'), 'error' => TRUE);
 												}
-												else c_ws_plugin__s2member_utils_logs::log_entry('stripe-checkout', array('s2member_log' => array('Pending Stripe subscription was fulfilled concurrently while resuming the guest checkout; recovering the completed result.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $new__user_id));
+												else c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array(), time(), array('s2member_log' => array('Pending Stripe subscription was fulfilled concurrently while resuming the guest checkout; recovering the completed result.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid, 'user_id' => $new__user_id));
 											}
 										}
 
@@ -992,7 +962,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										c_ws_plugin__s2member_pro_stripe_utilities::stripe_notify_body($ipn);
 									else
 									{
-										c_ws_plugin__s2member_utils_logs::log_entry('stripe-checkout', array('s2member_log' => array('Local user creation failed during pending Stripe subscription checkout; attempting to cancel subscription.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid));
+										c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array(), time(), array('s2member_log' => array('Local user creation failed during pending Stripe subscription checkout; attempting to cancel subscription.'), 'subscr_id' => $new__subscr_id, 'subscr_cid' => $new__subscr_cid));
 
 										if(!empty($new__subscr_cid) && !empty($new__subscr_id))
 											c_ws_plugin__s2member_pro_stripe_utilities::cancel_customer_subscription($new__subscr_cid, $new__subscr_id, FALSE);
@@ -1352,6 +1322,25 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 						$global_response = $form_submission_validation_errors;
 				}
 
+				//261203.0153 A new invoice confirmation can charge a card; render it only after the exact pending membership and checkout were durably saved.
+				if(!empty($use_subscription) && !empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method']))
+				{
+					$confirmation_state = $gateway_checkout_state ? c_ws_plugin__s2member_gateway_checkouts::load_state_uncached((string)$gateway_checkout_state['id']) : FALSE;
+					$confirmation_sub_id = (string)@$GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'];
+					$confirmation_secret_parts = explode('_secret_', (string)@$GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'], 2);
+					$confirmation_details = $confirmation_sub_id ? c_ws_plugin__s2member_pro_stripe_utilities::get_pending_subscr_details($confirmation_sub_id) : FALSE;
+					if(!$confirmation_state || $confirmation_state['fulfillment_status'] !== 'pending_gateway' || !$confirmation_details
+					   || empty($confirmation_state['gateway_ids']['invoice_id']) || empty($confirmation_details['invoice_id'])
+					   || (string)$confirmation_state['gateway_ids']['invoice_id'] !== (string)$confirmation_details['invoice_id']
+					   || (string)@$confirmation_details['gateway_checkout_id'] !== (string)$confirmation_state['id']
+					   || (string)@$confirmation_state['gateway_ids']['subscription_id'] !== $confirmation_sub_id
+					   || count($confirmation_secret_parts) !== 2 || (string)@$confirmation_state['gateway_ids']['payment_intent_id'] !== $confirmation_secret_parts[0])
+					{
+						unset($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'], $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method']);
+						$global_response = array('response' => _x('Unable to save your payment checkout. Please contact Support.', 's2member-front', 's2member'), 'error' => TRUE);
+					}
+				}
+
 				if($gateway_checkout_state && $gateway_checkout_fulfilled && !empty($global_response['response']) && empty($global_response['error']))
 				{
 					$gateway_checkout_context = array('browser_response' => (string)$global_response['response']);
@@ -1360,7 +1349,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 					//260830.0408 Persist the completed browser result before releasing the processing lock, so a lost success response can be recovered without repeating checkout fulfillment.
 					if(!c_ws_plugin__s2member_pro_stripe_utilities::update_gateway_checkout((string)$gateway_checkout_state['id'], array(), '', $gateway_checkout_context, 'fulfilled'))
-						c_ws_plugin__s2member_utils_logs::log_entry('stripe-checkout', array('s2member_log' => array('Unable to mark a successful Stripe Gateway Checkout as fulfilled.'), 'gateway_checkout_id' => (string)$gateway_checkout_state['id']));
+						c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array(), time(), array('s2member_log' => array('Unable to mark a successful Stripe Gateway Checkout as fulfilled.'), 'gateway_checkout_id' => (string)$gateway_checkout_state['id']));
 				}
 
 				if($gateway_checkout_lock && $gateway_checkout_state)

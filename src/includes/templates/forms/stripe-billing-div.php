@@ -25,6 +25,8 @@ if(!defined('WPINC')) // MUST have WordPress.
 		<input type="hidden" id="s2member-pro-stripe-form-sub-id" name="stripe_sub_id" value="%%sub_id%%" />
 		<input type="hidden" id="s2member-pro-stripe-form-cancel-incomplete-sub-id" name="stripe_cancel_incomplete_sub_id" value="" />
 		<input type="hidden" id="s2member-pro-stripe-form-pi-secret" name="stripe_pi_secret" value="%%pi_secret%%" />
+		<!--261203.0153 Only used for the first-invoice Stripe.js confirmation, never posted as a trusted checkout identity.-->
+		<input type="hidden" id="s2member-pro-stripe-form-pi-payment-method" value="%%pi_payment_method%%" />
 		<input type="hidden" id="s2member-pro-stripe-form-seti-secret" name="stripe_seti_secret" value="%%seti_secret%%" />
 
 		<div id="s2member-pro-stripe-checkout-form-source-token-summary" class="s2member-pro-stripe-form-source-token-summary s2member-pro-stripe-checkout-form-source-token-summary">

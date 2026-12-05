@@ -1,7 +1,6 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\Util;
+namespace S2MemberPro\Stripe\Util;
 
 /**
  * Describes a logger instance.
@@ -30,8 +29,6 @@ interface LoggerInterface
      * be logged and monitored.
      *
      * @param string $message
-     * @param array $context
-     * @return void
      */
     public function error($message, array $context = []);
 }

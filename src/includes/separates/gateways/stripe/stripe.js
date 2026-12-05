@@ -758,7 +758,7 @@ jQuery(document).ready( // DOM ready.
 				var isFree = ($('input#s2member-pro-stripe-sp-checkout-payment-not-required-or-not-possible').length || $('input#s2member-pro-stripe-checkout-payment-not-required-or-not-possible').length) ? true : false;
 				if (form && !isFree) {
 					var stripe = Stripe('<?php echo /*d*/ $GLOBALS["WS_PLUGIN__"]["s2member"]["o"]["pro_stripe_api_publishable_key"] /*b*/; ?>', {
-						apiVersion: '2019-10-08',
+						apiVersion: '2026-02-25.clover',
 					});
 					var elements = stripe.elements();
 					var piSecret = jQuery('#s2member-pro-stripe-form-pi-secret').val();
@@ -829,7 +829,9 @@ jQuery(document).ready( // DOM ready.
 						// then payment intent's confirmation_method will be set to "automatic", so use handleCardPayment
 						// else it's a single payment with confirmation_method set to "manual", so use handleCardAction.
 						if (jQuery('#s2member-pro-stripe-form-sub-id').val()) {
-							handleCardResult = stripe.handleCardPayment(piSecret);
+							//261203.0153 Stripe Billing owns the invoice PaymentIntent. Confirm it directly with the selected card, or continue its existing authentication without replacing the card.
+							var piPaymentMethod = jQuery('#s2member-pro-stripe-form-pi-payment-method').val();
+							handleCardResult = piPaymentMethod ? stripe.confirmCardPayment(piSecret, {payment_method: piPaymentMethod}) : stripe.confirmCardPayment(piSecret);
 						}	else {
 							handleCardResult = stripe.handleCardAction(piSecret);
 						}

@@ -431,6 +431,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_form_in'))
 				$code = preg_replace('/%%billing_method%%/', c_ws_plugin__s2member_utils_strings::esc_refs($billing_method), $code);
 				$pi_secret = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'] : '';
 				$code = preg_replace('/%%pi_secret%%/', c_ws_plugin__s2member_utils_strings::esc_refs($pi_secret), $code);
+				//261203.0153 Stripe.js confirms the invoice using the ownership-checked selected PaymentMethod.
+				$pi_payment_method = !empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method']) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method'] : '';
+				$code = preg_replace('/%%pi_payment_method%%/', c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr($pi_payment_method)), $code);
 				$seti_secret = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret'] : '';
 				$code = preg_replace('/%%seti_secret%%/', c_ws_plugin__s2member_utils_strings::esc_refs($seti_secret), $code);
 				$sub_id = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'] : '';
@@ -563,6 +566,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_form_in'))
 				$code = preg_replace('/%%billing_method%%/', c_ws_plugin__s2member_utils_strings::esc_refs($billing_method), $code);
 				$pi_secret = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'] : '';
 				$code = preg_replace('/%%pi_secret%%/', c_ws_plugin__s2member_utils_strings::esc_refs($pi_secret), $code);
+				//261203.0153 Stripe.js confirms the invoice using the ownership-checked selected PaymentMethod.
+				$pi_payment_method = !empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method']) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method'] : '';
+				$code = preg_replace('/%%pi_payment_method%%/', c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr($pi_payment_method)), $code);
 				$seti_secret = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret'] : '';
 				$code = preg_replace('/%%seti_secret%%/', c_ws_plugin__s2member_utils_strings::esc_refs($seti_secret), $code);
 				$sub_id = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'] : '';
@@ -748,6 +754,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_form_in'))
 				$code = preg_replace('/%%billing_method%%/', c_ws_plugin__s2member_utils_strings::esc_refs($billing_method), $code);
 				$pi_secret = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_secret'] : '';
 				$code = preg_replace('/%%pi_secret%%/', c_ws_plugin__s2member_utils_strings::esc_refs($pi_secret), $code);
+				//261203.0153 Stripe.js confirms the invoice using the ownership-checked selected PaymentMethod.
+				$pi_payment_method = !empty($GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method']) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['pi_payment_method'] : '';
+				$code = preg_replace('/%%pi_payment_method%%/', c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr($pi_payment_method)), $code);
 				$seti_secret = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['seti_secret'] : '';
 				$code = preg_replace('/%%seti_secret%%/', c_ws_plugin__s2member_utils_strings::esc_refs($seti_secret), $code);
 				$sub_id = (!empty($GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'])) ? $GLOBALS['ws_plugin__s2member_pro_stripe']['sub_id'] : '';

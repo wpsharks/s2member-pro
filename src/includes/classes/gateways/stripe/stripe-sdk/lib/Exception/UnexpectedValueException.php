@@ -1,8 +1,5 @@
 <?php
-// @codingStandardsIgnoreFile
 
-namespace S2MemberProVendor\Stripe\Exception;
+namespace S2MemberPro\Stripe\Exception;
 
-class UnexpectedValueException extends \UnexpectedValueException implements ExceptionInterface
-{
-}
+class UnexpectedValueException extends \UnexpectedValueException implements ExceptionInterface {}
