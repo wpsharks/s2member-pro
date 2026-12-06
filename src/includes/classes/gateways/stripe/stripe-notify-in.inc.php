@@ -188,6 +188,36 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 						$processing = $skip_event_switch = $stripe_retry_required = TRUE;
 						$stripe['s2member_log'][] = 'Unable to record verified subscription access-through; retry required.';
 					}
+					//261206.0920 Reconcile a paid final regular invoice before forwarding any payment notification. Unlike monetary notifications, this must also work for zero-amount and on-session invoices.
+					$current_paid_subscription = NULL;
+					if(!$skip_event_switch && in_array($event->type, array('invoice.payment_succeeded', 'invoice.paid'), TRUE)
+					   && !empty($event->data->object) && $event->data->object instanceof \S2MemberPro\Stripe\Invoice)
+					{
+						if(($maybe_end_subscription = self::reconcile_current_finite_invoice($event->data->object, $current_paid_subscription, $stripe_retry_required)))
+							$stripe['s2member_log'][] = $maybe_end_subscription;
+						if($stripe_retry_required)
+							$processing = $skip_event_switch = TRUE;
+					}
+					//261206.1106 Keep the agreed final invoice collectible, but prevent later billing cycles after a failed payment or required authentication.
+					if(!$skip_event_switch && in_array($event->type, array('invoice.payment_failed', 'invoice.payment_action_required'), TRUE)
+					   && !empty($event->data->object) && $event->data->object instanceof \S2MemberPro\Stripe\Invoice)
+					{
+						if(($finite_collection = self::reconcile_failed_finite_invoice($event->data->object, $stripe_retry_required)))
+							$stripe['s2member_log'][] = $finite_collection;
+						if($stripe_retry_required)
+							$processing = $skip_event_switch = TRUE;
+					}
+					//261206.0920 A pending signup may have completed on an earlier subscription.updated delivery before its final-payment cancellation request failed.
+					if(!$skip_event_switch && $event->type === 'customer.subscription.updated' && !empty($event->data->object)
+					   && ($updated_subscription = $event->data->object) instanceof \S2MemberPro\Stripe\Subscription
+					   && self::finite_final_period($updated_subscription)
+					   && (self::current_stripe_member((string)$updated_subscription->id, (string)$updated_subscription->customer) || self::finite_collection_invoice_id($updated_subscription)))
+					{
+						if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment((string)$updated_subscription->customer, $updated_subscription, '', $stripe_retry_required)))
+							$stripe['s2member_log'][] = $maybe_end_subscription;
+						if($stripe_retry_required)
+							$processing = $skip_event_switch = TRUE;
+					}
 					if(!$skip_event_switch)
 						switch($event->type)
 					{
@@ -213,7 +243,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 										$stripe_event_processed = TRUE;
 										$stripe['s2member_log'][] = $pending_subscr_result;
 
-										if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment($stripe_invoice->customer, $stripe_subscription, (string)$stripe_invoice->id)))
+										if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment($stripe_invoice->customer, $stripe_subscription, (string)$stripe_invoice->id, $stripe_retry_required)))
 											$stripe['s2member_log'][] = $maybe_end_subscription;
 									}
 									else $stripe['s2member_log'][] = 'Pending Stripe subscription could not be processed yet for subscription ID: `'.$stripe_invoice_subscr_id.'`.';
@@ -231,13 +261,21 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 							   && ($stripe_invoice = $event->data->object) instanceof \S2MemberPro\Stripe\Invoice
 							   && !empty($stripe_invoice->customer) && !empty($stripe_invoice_subscr_id)
 							   && ($stripe_invoice_total = number_format(c_ws_plugin__s2member_pro_stripe_utilities::cents_to_dollar_amount($stripe_invoice->total, $stripe_invoice->currency), 2, '.', '')) > 0
-							   && is_object($stripe_subscription = c_ws_plugin__s2member_pro_stripe_utilities::get_customer_subscription($stripe_invoice->customer, $stripe_invoice_subscr_id))
+							   && is_object($stripe_subscription = $current_paid_subscription ? $current_paid_subscription : c_ws_plugin__s2member_pro_stripe_utilities::get_customer_subscription($stripe_invoice->customer, $stripe_invoice_subscr_id))
 							   // Ignore webhook for on-session payment, only act on off-session payments.
 							   && ((time() - $stripe_subscription->created) > (12 * 60 * 60))
 							   && ($ipn_signup_vars = c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars(0, $stripe_subscription->id))
 							)
 							{
 								$processing = TRUE;
+
+								//261206.0923 Old webhook API versions may omit paid-invoice fields. Retain the fresh-invoice final-payment check for an exactly associated member.
+								if(!$current_paid_subscription && self::current_stripe_member($stripe_invoice_subscr_id, (string)$stripe_invoice->customer))
+								{
+									if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment($stripe_invoice->customer, $stripe_subscription, (string)$stripe_invoice->id, $stripe_retry_required)))
+										$stripe['s2member_log'][] = $maybe_end_subscription;
+									if($stripe_retry_required) break;
+								}
 
 								$ipn['txn_type']   = 'subscr_payment';
 								$ipn['txn_id']     = $stripe_invoice->id;
@@ -272,9 +310,6 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 								$stripe_event_processed = self::_proxy_event_to_paypal($ipn, $stripe);
 
 								$stripe['s2member_log'][] = 'Stripe Webhook/IPN event type identified as: `'.$event->type.'` on: '.date('D M j, Y g:i:s a T');
-
-								if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment($stripe_invoice->customer, $stripe_subscription, (string)$stripe_invoice->id)))
-									$stripe['s2member_log'][] = $maybe_end_subscription;
 
 								$stripe['s2member_log'][] = 'Webhook/IPN event `'.$event->type.'` reformulated. Piping through s2Member\'s core gateway processor as `txn_type` (`'.$ipn['txn_type'].'`).';
 								$stripe['s2member_log'][] = 'Please check core IPN logs for further processing details.';
@@ -316,9 +351,8 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 
 								$stripe['s2member_log'][] = 'Stripe Webhook/IPN event type identified as: `'.$event->type.'` on: '.date('D M j, Y g:i:s a T');
 
-								//261205.0756 Failed payments must remain collectible; never terminate a finite subscription from this event.
-
-								$stripe['s2member_log'][] = 'Ignoring `'.$event->type.'`. s2Member does NOT respond to individual payment failures; only to subscription cancellations.';
+								//261206.1106 Finite collection was reconciled before the switch. Ordinary failed payments still do not change access.
+								$stripe['s2member_log'][] = 'No membership access change for `'.$event->type.'`; Stripe manages payment recovery.';
 								$stripe['s2member_log'][] = 'You may control the behavior(s) associated w/ subscription payment failures from your Stripe Dashboard please.';
 								$stripe_event_processed = TRUE;
 							}
@@ -463,7 +497,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 										$stripe_event_processed = TRUE;
 										$stripe['s2member_log'][] = $pending_subscr_result;
 
-										if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment($stripe_subscription->customer, $stripe_subscription)))
+										if(($maybe_end_subscription = self::_maybe_end_subscription_after_payment($stripe_subscription->customer, $stripe_subscription, '', $stripe_retry_required)))
 											$stripe['s2member_log'][] = $maybe_end_subscription;
 									}
 									else $stripe['s2member_log'][] = 'Pending Stripe subscription could not be processed yet for subscription ID: `'.$stripe_subscription->id.'`.';
@@ -662,7 +696,8 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 						$stripe['s2member_log'][] = 'Ignoring this Webhook/IPN. The event does NOT require any action on the part of s2Member.';
 						$stripe_event_processed = TRUE;
 					}
-					if($stripe_event_processed && $stripe_event_processed_key && !$skip_event_switch)
+					//261206.0920 A fulfilled signup may still need to retry final-payment cancellation. Do not persist its completed event marker until both steps succeed.
+					if($stripe_event_processed && $stripe_event_processed_key && !$skip_event_switch && !$stripe_retry_required)
 					{
 						//261115.2020 A failed completion marker must not be reported as a durable event acknowledgment.
 						if(!set_transient($stripe_event_processed_key, time(), 31556952))
@@ -846,57 +881,233 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 		 * @param string              $customer_id Customer's ID in Stripe.
 		 * @param Stripe_Subscription $stripe_subscription Customer's subscription object instance.
 		 * @param string $event_invoice_id Paid event invoice ID, when present.
+		 * @param bool $retry_required Set to TRUE on a provider failure requiring reconciliation; never clears a previous retry requirement.
+		 * @param bool $allow_failed Whether an open final invoice may trigger a collection pause.
 		 *
 		 * @return string Additional log entry if ending subscription; else an empty string.
 		 */
-		public static function _maybe_end_subscription_after_payment($customer_id, $stripe_subscription, $event_invoice_id = '')
+		public static function _maybe_end_subscription_after_payment($customer_id, $stripe_subscription, $event_invoice_id = '', &$retry_required = FALSE, $allow_failed = FALSE)
 		{
-			//261205.0756 Finite subscriptions must only stop after their actual final regular period has been paid.
-			// Use fresh provider data before a write; old events can arrive after a later invoice was opened.
+			//261206.1106 Serialize payment-success and failure reconciliation by subscription, not by event ID. Re-read Stripe after acquiring the lease.
 			if(!$customer_id || !($stripe_subscription instanceof \S2MemberPro\Stripe\Subscription)
 			   || !self::finite_final_period($stripe_subscription))
 				return '';
 
 			$u = 'c_ws_plugin__s2member_pro_stripe_utilities';
 			$input_time = time();
+			$resource = 'stripe-finite-collection/'.(string)$stripe_subscription->id;
+			if(!is_string($owner = c_ws_plugin__s2member_database::lock_acquire($resource, 900)))
+			{
+				$retry_required = TRUE;
+				return '';
+			}
 			try
 			{
-				$subscription = $u::get_customer_subscription($customer_id, (string)$stripe_subscription->id);
+				$u::init_stripe_sdk();
+				$subscription = \S2MemberPro\Stripe\Subscription::retrieve((string)$stripe_subscription->id);
 				if(!($subscription instanceof \S2MemberPro\Stripe\Subscription) || (string)$subscription->id !== (string)$stripe_subscription->id
+				   || (is_object($subscription->customer) ? (string)$subscription->customer->id : (string)$subscription->customer) !== (string)$customer_id
 				   || !($period = self::finite_final_period($subscription)))
 					return '';
+
+				//261206.1106 Once paused by s2Member, the original final invoice remains the target even if Stripe creates newer void invoices or an earlier invoice is recovered last.
+				$marker = self::finite_collection_invoice_id($subscription);
 				$latest = isset($subscription->latest_invoice) ? $subscription->latest_invoice : NULL;
-				$invoice_id = is_object($latest) ? (isset($latest->id) ? (string)$latest->id : '') : (string)$latest;
-				if(!preg_match('/^in_[A-Za-z0-9_]+$/D', $invoice_id) || ($event_invoice_id && $event_invoice_id !== $invoice_id))
+				$invoice_id = $marker ? $marker : (is_object($latest) ? (isset($latest->id) ? (string)$latest->id : '') : (string)$latest);
+				if(!preg_match('/^in_[A-Za-z0-9_]+$/D', $invoice_id) || (!$marker && $event_invoice_id && $event_invoice_id !== $invoice_id))
 					return '';
 				$invoice = \S2MemberPro\Stripe\Invoice::retrieve($invoice_id);
-				if(!$u::subscription_invoice_is_paid($invoice, (string)$subscription->id, (string)$customer_id)
-				   || (string)$invoice->id !== $invoice_id || !self::finite_invoice_covers_period($invoice, $period, (string)$subscription->id))
+				if(!($invoice instanceof \S2MemberPro\Stripe\Invoice) || (string)$invoice->id !== $invoice_id
+				   || $u::invoice_subscription_id($invoice) !== (string)$subscription->id || (string)$invoice->customer !== (string)$customer_id
+				   || !self::finite_invoice_covers_period($invoice, $period, (string)$subscription->id))
 					return '';
 
-				//261205.0756 Do not use the general cancellation helper: it finalizes/voids open invoices.
-				// Only schedule period-end cancellation, leaving all invoices and paid access intact.
-				$result = \S2MemberPro\Stripe\Subscription::update((string)$subscription->id, array('cancel_at_period_end' => TRUE));
-				$u::log_entry(__FUNCTION__, $input_time, array('subscription_id' => (string)$subscription->id, 'invoice_id' => $invoice_id), time(), $result);
-				if($result instanceof \S2MemberPro\Stripe\Subscription && (string)$result->id === (string)$subscription->id && !empty($result->cancel_at_period_end))
-					return 'Subscription `'.$subscription->id.'` has completed its final regular payment. Auto-cancelling subscription after current period ends.';
+				$paid = $u::subscription_invoice_is_paid($invoice, (string)$subscription->id, (string)$customer_id);
+				//261206.1106 A failed event may already have recovered by the time it arrives. Use the fresh invoice status; never pause for an unverified or terminal invoice.
+				if(!$paid && (!$allow_failed || $invoice->status !== 'open' || empty($invoice->amount_remaining)))
+					return '';
+				if(!$paid && $marker)
+					return ''; //261206.1106 The same final invoice is already protected; leave its retry settings alone.
+
+				//261206.1106 Canceling disables automatic collection of ALL outstanding invoices. If an earlier installment is still open/draft, keep it collectible too.
+				$outstanding = $paid && self::finite_has_outstanding_invoices((string)$subscription->id, (string)$customer_id);
+				if($outstanding && $marker)
+					return '';
+				if(c_ws_plugin__s2member_database::lock_is_owned($resource, $owner) !== TRUE)
+				{
+					$retry_required = TRUE;
+					return '';
+				}
+
+				if(!$paid || $outstanding)
+				{
+					//261206.1114 Store the final invoice and site ownership on Stripe so recovery can finish even if the local member reaches EOT. Do not alter the access-through history.
+					$result = \S2MemberPro\Stripe\Subscription::update((string)$subscription->id, array('pause_collection' => array('behavior' => 'void'),
+						'metadata' => array('s2member_finite_final_invoice' => $invoice_id, 's2member_finite_owner' => self::finite_collection_owner((string)$subscription->id, $invoice_id))));
+					$u::log_entry(__FUNCTION__, $input_time, array('subscription_id' => (string)$subscription->id, 'invoice_id' => $invoice_id), time(), $result);
+					if($result instanceof \S2MemberPro\Stripe\Subscription && (string)$result->id === (string)$subscription->id
+					   && self::finite_collection_invoice_id($result) === $invoice_id && self::finite_final_period($result))
+						return 'Subscription `'.$subscription->id.'` has reached its final regular invoice. Subsequent collection paused; outstanding invoices remain collectible.';
+				}
+				else
+				{
+					//261206.1106 Persist the original paid coverage before a late cancellation can dispatch its EOT event. Never extend the period to the recovery date.
+					if($marker && !$u::record_current_subscription_invoice($invoice))
+					{
+						$retry_required = TRUE;
+						return '';
+					}
+					//261206.1106 Compare provider period boundaries (also correct for Test Clocks). Never schedule an additional paid period after late recovery.
+					$item = !empty($subscription->items->data[0]) ? $subscription->items->data[0] : NULL;
+					$current_start = !empty($item->current_period_start) ? (int)$item->current_period_start : (int)$subscription->current_period_start;
+					$late = $marker && $current_start >= $period['end'];
+					if(c_ws_plugin__s2member_database::lock_is_owned($resource, $owner) !== TRUE)
+					{
+						$retry_required = TRUE;
+						return '';
+					}
+					//261205.0756 Do not use the general cancellation helper: it finalizes/voids open invoices.
+					$result = $late ? $subscription->cancel(array('invoice_now' => FALSE, 'prorate' => FALSE))
+					                : \S2MemberPro\Stripe\Subscription::update((string)$subscription->id, array('cancel_at_period_end' => TRUE));
+					$u::log_entry(__FUNCTION__, $input_time, array('subscription_id' => (string)$stripe_subscription->id, 'invoice_id' => $invoice_id), time(), $result);
+					if($result instanceof \S2MemberPro\Stripe\Subscription && (string)$result->id === (string)$stripe_subscription->id
+					   && ($late ? $result->status === 'canceled' : !empty($result->cancel_at_period_end)))
+						return 'Subscription `'.$result->id.'` has completed its final regular payment. '.($late ? 'Auto-cancelled after the original final period ended.' : 'Auto-cancelling subscription after current period ends.');
+				}
+				//261206.0920 A write without provider acknowledgment is not durable completion. Let the caller request webhook redelivery.
+				$retry_required = TRUE;
 			}
 			catch(\Exception $exception)
 			{
+				$retry_required = TRUE;
 				$u::log_entry(__FUNCTION__, $input_time, array('subscription_id' => (string)$stripe_subscription->id), time(), $exception);
 			}
-			return ''; // Do not report cancellation unless Stripe acknowledged it.
+			finally
+			{
+				c_ws_plugin__s2member_database::lock_release($resource, $owner);
+			}
+			return '';
 		}
 
 		/**
-		 * Exact final regular period of a single-plan finite subscription, or FALSE.
-		 * @since 261205.0756
+		 * Reconcile a failed final invoice for a member's current subscription.
+		 * @since 261206.1106
+		 */
+		public static function reconcile_failed_finite_invoice($invoice, &$retry_required)
+		{
+			$u = 'c_ws_plugin__s2member_pro_stripe_utilities';
+			if(!($subscription_id = $u::invoice_subscription_id($invoice)) || empty($invoice->customer) || empty($invoice->id)
+			   || !self::current_stripe_member($subscription_id, (string)$invoice->customer)) return '';
+			$subscription = $u::get_customer_subscription((string)$invoice->customer, $subscription_id);
+			if(!($subscription instanceof \S2MemberPro\Stripe\Subscription))
+			{
+				$retry_required = TRUE;
+				return '';
+			}
+			return self::_maybe_end_subscription_after_payment((string)$invoice->customer, $subscription, (string)$invoice->id, $retry_required, TRUE);
+		}
+
+		/**
+		 * Check for any invoice still eligible for collection, including an earlier installment.
+		 * @since 261206.1106
+		 */
+		public static function finite_has_outstanding_invoices($subscription_id, $customer_id)
+		{
+			//261206.1106 Only existence matters. A one-result query avoids scanning years of paid invoices, and an ambiguous response must not authorize cancellation.
+			foreach(array('open', 'draft') as $status)
+			{
+				$list = \S2MemberPro\Stripe\Invoice::all(array('subscription' => $subscription_id, 'status' => $status, 'limit' => 1));
+				if(!isset($list->data, $list->has_more) || !is_array($list->data) || (!count($list->data) && $list->has_more))
+					throw new \Exception('Unable to verify outstanding Stripe invoices.');
+				foreach($list->data as $invoice)
+				{
+					if(!($invoice instanceof \S2MemberPro\Stripe\Invoice) || (string)$invoice->customer !== $customer_id
+						|| c_ws_plugin__s2member_pro_stripe_utilities::invoice_subscription_id($invoice) !== $subscription_id || $invoice->status !== $status)
+						throw new \Exception('Unable to verify ownership of an outstanding Stripe invoice.');
+					return TRUE;
+				}
+			}
+			return FALSE;
+		}
+
+		/** An s2Member-owned pause is identified by its original final invoice, not just a provider pause flag. */
+		public static function finite_collection_invoice_id($subscription)
+		{
+			$id = !empty($subscription->metadata->s2member_finite_final_invoice) ? (string)$subscription->metadata->s2member_finite_final_invoice : '';
+			return !empty($subscription->id) && preg_match('/^in_[A-Za-z0-9_]+$/D', $id) && !empty($subscription->metadata->s2member_finite_owner)
+			       && hash_equals(self::finite_collection_owner((string)$subscription->id, $id), (string)$subscription->metadata->s2member_finite_owner) ? $id : '';
+		}
+
+		/** Verify which site established the pause, even after Core removes the local subscription IDs during EOT. */
+		public static function finite_collection_owner($subscription_id, $invoice_id)
+		{
+			//261206.1114 Account credentials can be shared by sites. A site-bound marker authorizes only termination of this exact previously protected subscription/invoice pair.
+			return hash_hmac('sha256', serialize(array(get_current_blog_id(), home_url('/'), $subscription_id, $invoice_id)), wp_salt('auth'));
+		}
+
+		/** Identify s2Member invoice lines for a read-only lookup if local subscription metadata has already been removed. */
+		public static function finite_invoice_has_s2member_plan($invoice)
+		{
+			//261206.1114 Plan identity is only a lookup hint. Provider ownership, signed site marker and exact original final invoice are still required before any mutation.
+			if(!isset($invoice->lines->data)) return FALSE;
+			foreach($invoice->lines->data as $line)
+			{
+				$price = !empty($line->pricing->price_details->price) ? $line->pricing->price_details->price : (!empty($line->price) ? $line->price : (!empty($line->plan) ? $line->plan : ''));
+				if(is_object($price)) $price = isset($price->id) ? $price->id : '';
+				if(is_string($price) && strpos($price, 's2_plan_') === 0) return TRUE;
+			}
+			return FALSE;
+		}
+
+		/**
+		 * Whether a verified Stripe object belongs to the member's current subscription.
+		 * @since 261206.0920
+		 */
+		public static function current_stripe_member($subscription_id, $customer_id)
+		{
+			if(!$subscription_id || !$customer_id || !($user_id = c_ws_plugin__s2member_utils_users::get_user_id_with($subscription_id))) return FALSE;
+			return (string)get_user_option('s2member_subscr_gateway', $user_id) === 'stripe'
+			       && (string)get_user_option('s2member_subscr_id', $user_id) === $subscription_id
+			       && (string)get_user_option('s2member_subscr_cid', $user_id) === $customer_id;
+		}
+
+		/**
+		 * Reconcile a verified paid invoice independently of the monetary notification filters.
+		 * @since 261206.0920
+		 */
+		public static function reconcile_current_finite_invoice($invoice, &$subscription, &$retry_required)
+		{
+			$u = 'c_ws_plugin__s2member_pro_stripe_utilities';
+			if(!($subscription_id = $u::invoice_subscription_id($invoice)) || empty($invoice->customer) || empty($invoice->id)
+			   || !$u::subscription_invoice_is_paid($invoice, $subscription_id, (string)$invoice->customer)) return '';
+			$member = self::current_stripe_member($subscription_id, (string)$invoice->customer);
+			//261206.1114 After EOT there may be no local member association. Look up only recognizable s2Member invoices, and require this site's authenticated pause marker before acting.
+			if(!$member && (c_ws_plugin__s2member_utils_users::get_user_id_with($subscription_id) || !self::finite_invoice_has_s2member_plan($invoice))) return '';
+			//261206.0920 A failed provider lookup must not silently acknowledge this payment event.
+			$subscription = $u::get_customer_subscription((string)$invoice->customer, $subscription_id);
+			if(!($subscription instanceof \S2MemberPro\Stripe\Subscription))
+			{
+				$subscription = NULL;
+				$retry_required = TRUE;
+				return '';
+			}
+			if(!$member && !self::finite_collection_invoice_id($subscription)) { $subscription = NULL; return ''; }
+			return self::_maybe_end_subscription_after_payment((string)$invoice->customer, $subscription, (string)$invoice->id, $retry_required);
+		}
+
+		/**
+		 * The original agreed final regular period, including an s2Member-owned collection pause after that period.
+		 * @since 261206.1106
 		 */
 		public static function finite_final_period($subscription)
 		{
-			if(!is_object($subscription) || empty($subscription->id) || !isset($subscription->status) || $subscription->status !== 'active'
-			   || !empty($subscription->cancel_at_period_end) || !empty($subscription->cancel_at) || !empty($subscription->schedule) || !empty($subscription->pause_collection))
+			if(!is_object($subscription) || empty($subscription->id) || !isset($subscription->status) || !in_array($subscription->status, array('active', 'past_due'), TRUE)
+			   || !empty($subscription->cancel_at_period_end) || !empty($subscription->cancel_at) || !empty($subscription->schedule))
 				return FALSE;
+			$marker = self::finite_collection_invoice_id($subscription);
+			//261206.1106 Never take over an administrator's pause, resume date, cancellation or subscription schedule. A marker without its original pause is also ambiguous.
+			if($marker ? (empty($subscription->pause_collection) || $subscription->pause_collection->behavior !== 'void' || !empty($subscription->pause_collection->resumes_at))
+			           : (!empty($subscription->pause_collection) || !empty($subscription->metadata->s2member_finite_final_invoice) || !empty($subscription->metadata->s2member_finite_owner))) return FALSE;
 			$item = NULL;
 			if(isset($subscription->items))
 			{
@@ -922,15 +1133,15 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 			$date = new \DateTimeImmutable('@'.$anchor);
 			$expected_start = $cycles === 1 ? $anchor : c_ws_plugin__s2member_pro_utilities::calendar_add_period($date, $count * ($cycles - 1), $units[$plan->interval])->getTimestamp();
 			$expected_end = c_ws_plugin__s2member_pro_utilities::calendar_add_period($date, $count * $cycles, $units[$plan->interval])->getTimestamp();
-			if($start !== $expected_start || $end !== $expected_end) return FALSE;
-			return array('start'=>$start, 'end'=>$end, 'item_id'=>!empty($item->id) ? (string)$item->id : '');
+			if(($start !== $expected_start || $end !== $expected_end) && (!$marker || $start < $expected_end)) return FALSE;
+			return array('start'=>$expected_start, 'end'=>$expected_end, 'item_id'=>!empty($item->id) ? (string)$item->id : '');
 		}
 
 		/** Verify the paid invoice has exactly one matching, non-proration subscription line. */
 		public static function finite_invoice_covers_period($invoice, $period, $subscription_id)
 		{
 			if(!isset($invoice->billing_reason) || !in_array($invoice->billing_reason, array('subscription_create','subscription_cycle','subscription'), TRUE)
-			   || !isset($invoice->lines->data) || !empty($invoice->lines->has_more)) return FALSE;
+			   || !isset($invoice->lines->data, $invoice->lines->has_more) || $invoice->lines->has_more) return FALSE;
 			$matches = 0;
 			foreach($invoice->lines->data as $line)
 			{
