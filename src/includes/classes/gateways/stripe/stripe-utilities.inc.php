@@ -801,13 +801,21 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			$metadata['recurring_times'] = $shortcode_attrs['rr'] && $shortcode_attrs['rrt'] ? (int)$shortcode_attrs['rrt'] : -1;
 			$trial_period_days           = self::per_term_2_days($shortcode_attrs['tp'], $shortcode_attrs['tt']);
 			$interval_days               = self::per_term_2_days($shortcode_attrs['rp'], $shortcode_attrs['rt']);
+			//261205.1746 Native intervals for newly created modern subscriptions; never change a legacy plan.
+			$calendar_billing = self::uses_invoice_payments();
+			try { $interval = self::subscription_plan_interval($shortcode_attrs, $calendar_billing); }
+			catch(\Exception $exception) { return self::error_message($exception); }
 
 			// The access is more correct for the product's name, and will avoid duplicate products,
 			// but the shortcode's description is probably better in this case...
 			// $product_name = trim('level'$shortcode_attrs['level'].':'.$shortcode_attrs['ccaps']);
 			$product      = self::get_product($name);
+			if(!($product instanceof \S2MemberPro\Stripe\Product))
+				return self::error_message($product);
 
 			$plan_id      = 's2_plan_'.md5($amount.$currency.$name.$trial_period_days.$interval_days.serialize($metadata).$GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_statement_description']);
+			if($calendar_billing)
+				$plan_id = 's2_plan_cal_'.md5(serialize(array($amount, $currency, $name, $interval, $metadata, $GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_statement_description'])));
 
 			try // Attempt to get an existing plan; else create a new one.
 			{
@@ -823,8 +831,8 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 						'metadata'          => $metadata,
 						'amount'            => self::dollar_amount_to_cents($amount, $currency),
 						'currency'          => $currency,
-						'interval'          => 'day',
-						'interval_count'    => $interval_days,
+						'interval'          => $interval['interval'],
+						'interval_count'    => $interval['interval_count'],
 						// This condition in the argument below moves the first regular period out of the subscription when there's an unused trial period.
 						// Basically, if there's an unused trial, it'll use it, it will always set a trial, even when the site owner didn't mean it.
 						// This trial will be "free" in the subscription (trialing...). The period is still charged, but separately.
@@ -833,11 +841,19 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					// Stop adding the trial for subscriptions that didn't mean to have it.
 					// To allow paid trials (initial period, different from the regular ones), create invoice item for it right before the subscription,
 					// so it gets charged in the trial's invoice. https://stripe.com/docs/billing/subscriptions/trials
-					if($trial_period_days)
+					if(!$calendar_billing && $trial_period_days)
 						$plan['trial_period_days'] = $trial_period_days;
 
 					$plan = \S2MemberPro\Stripe\Plan::create($plan);
 				}
+				if($calendar_billing && (!($plan instanceof \S2MemberPro\Stripe\Plan) || (string)$plan->id !== $plan_id
+				   || (string)$plan->interval !== $interval['interval'] || (int)$plan->interval_count !== $interval['interval_count']
+				   || (int)$plan->amount !== self::dollar_amount_to_cents($amount, $currency) || strtolower((string)$plan->currency) !== strtolower($currency)
+				   || !empty($plan->trial_period_days) || empty($plan->active) || (string)$plan->product !== (string)$product->id
+				   || !isset($plan->metadata->recurring, $plan->metadata->recurring_times)
+				   || filter_var($plan->metadata->recurring, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) !== $metadata['recurring']
+				   || (int)$plan->metadata->recurring_times !== $metadata['recurring_times']))
+					throw new \UnexpectedValueException('Stripe calendar billing plan does not match the requested terms.');
 				self::log_entry(__FUNCTION__, $input_time, $input_vars, time(), $plan);
 
 				return $plan; // Stripe plan object.
@@ -848,6 +864,20 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				return self::error_message($exception);
 			}
+		}
+
+		/**
+		 * Stripe plan interval. The legacy API path retains its original day-based plan identity.
+		 * @since 261205.1746
+		 */
+		public static function subscription_plan_interval($attrs, $calendar_billing = TRUE)
+		{
+			if(!$calendar_billing)
+				return array('interval'=>'day', 'interval_count'=>self::per_term_2_days($attrs['rp'], $attrs['rt']));
+			$units = array('D'=>'day', 'W'=>'week', 'M'=>'month', 'Y'=>'year');
+			if(!isset($units[$attrs['rt']]) || (int)$attrs['rp'] < 1)
+				throw new \UnexpectedValueException('Invalid Stripe billing interval.');
+			return array('interval'=>$units[$attrs['rt']], 'interval_count'=>(int)$attrs['rp']);
 		}
 
 		/**
@@ -1030,10 +1060,10 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 		}
 
 		/**
-		 * Use explicit subscription settings for the modern API, preserving classic billing and existing plan IDs.
+		 * Use explicit subscription settings for the modern API, preserving classic billing.
 		 * @since 261203.0153
 		 */
-		public static function modern_subscription_parameters($subscription, $post_vars, $cost_calculations, $plan = NULL)
+		public static function modern_subscription_parameters($subscription, $post_vars, $cost_calculations, $plan = NULL, $trial_end = 0)
 		{
 			unset($subscription['trial_from_plan']);
 			$subscription['billing_mode'] = array('type' => 'classic');
@@ -1041,7 +1071,20 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			$subscription['payment_settings'] = array('payment_method_types' => array('card'), 'save_default_payment_method' => 'on_subscription');
 			if(!empty($post_vars['attr']['tp']))
 			{
-				$subscription['trial_period_days'] = self::per_term_2_days($post_vars['attr']['tp'], $post_vars['attr']['tt']);
+				//261205.1746 Months and years are calendar periods; days and weeks retain their exact relative duration.
+				if(in_array($post_vars['attr']['tt'], array('M','Y'), TRUE))
+				{
+					if((int)$trial_end <= 0)
+						throw new \UnexpectedValueException('Missing Stripe calendar trial end.');
+					unset($subscription['trial_period_days']);
+					$subscription['trial_end'] = (int)$trial_end;
+				}
+				else
+				{
+					if(!self::subscription_trial_period_supported($post_vars['attr']['tp'], $post_vars['attr']['tt']))
+						throw new \UnexpectedValueException('Invalid Stripe subscription trial period.');
+					$subscription['trial_period_days'] = self::per_term_2_days($post_vars['attr']['tp'], $post_vars['attr']['tt']);
+				}
 				if(self::subscription_has_initial_payment($post_vars, $cost_calculations))
 				{
 					//261203.0153 Include the paid trial in the same idempotent subscription request; a loose pending invoice item could be billed by another subscription.
@@ -1055,6 +1098,55 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				}
 			}
 			return $subscription;
+		}
+
+		/**
+		 * Calculate an introductory calendar period in UTC, matching Stripe's billing timezone.
+		 * @since 261205.1746
+		 */
+		public static function calendar_trial_end($anchor, $period, $term)
+		{
+			if((int)$anchor <= 0 || (int)$period < 1 || !in_array($term, array('M','Y'), TRUE)
+			   || ($term === 'M' && (int)$period > 24) || ($term === 'Y' && (int)$period > 2))
+				throw new \UnexpectedValueException('Invalid Stripe calendar trial period.');
+			$end = c_ws_plugin__s2member_pro_utilities::calendar_add_period(new \DateTimeImmutable('@'.(int)$anchor), (int)$period, $term)->getTimestamp();
+			//261205.1813 Stripe limits trials to 730 days, even when two calendar years contain a leap day. Never silently shorten an offer.
+			if($end - (int)$anchor > 730 * 86400)
+				throw new \UnexpectedValueException('The Stripe trial period exceeds 730 days.');
+			return $end;
+		}
+
+		/**
+		 * Validate a nonzero subscription trial before payment or plan creation.
+		 * @since 261205.1813
+		 */
+		public static function subscription_trial_period_supported($period, $term, $anchor = 0)
+		{
+			if(!is_numeric($period) || (float)$period < 1 || (float)$period !== (float)(int)$period)
+				return FALSE;
+			if($term === 'D') return (int)$period <= 730;
+			if($term === 'W') return (int)$period <= 104;
+			if(!in_array($term, array('M','Y'), TRUE)) return FALSE;
+			try { self::calendar_trial_end($anchor ? (int)$anchor : time(), (int)$period, $term); }
+			catch(\Exception $exception) { return FALSE; }
+			return TRUE;
+		}
+
+		/**
+		 * Save the absolute trial end before the first create request. A retry of the same generation must reuse it.
+		 * The compare-and-swap operation preserves the first value even across concurrent or lost-response retries.
+		 * @since 261205.1746
+		 */
+		public static function checkout_calendar_trial_end($checkout_id, $generation, $attr)
+		{
+			if(empty($attr['tp']) || !in_array($attr['tt'], array('M','Y'), TRUE))
+				return 0;
+			$key = 'stripe_calendar_trial_end_'.(int)$generation;
+			$proposed_end = self::calendar_trial_end(time(), $attr['tp'], $attr['tt']);
+			$end = (int)c_ws_plugin__s2member_gateway_checkouts::remember_generation_context($checkout_id, 'stripe', 'stripe_subscription_generation', $generation, $key, $proposed_end);
+			if($end <= time())
+				throw new \UnexpectedValueException('The Stripe calendar trial checkout has expired.');
+			return $end;
 		}
 
 		/**
@@ -1256,7 +1348,8 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 				if(self::uses_invoice_payments())
 				{
 					$paid_trial = !empty($post_vars['attr']['tp']) && self::subscription_has_initial_payment($post_vars, $cost_calculations);
-					$subscription = self::modern_subscription_parameters($subscription, $post_vars, $cost_calculations, $paid_trial ? \S2MemberPro\Stripe\Plan::retrieve($plan_id) : NULL);
+					$trial_end = self::checkout_calendar_trial_end($gateway_checkout_id, $generation, $post_vars['attr']);
+					$subscription = self::modern_subscription_parameters($subscription, $post_vars, $cost_calculations, $paid_trial ? \S2MemberPro\Stripe\Plan::retrieve($plan_id) : NULL, $trial_end);
 				}
 
 				$idempotency_key = $gateway_checkout_id ? 's2member-sub-'.$gateway_checkout_id.'-'.$generation : ($stripe_request_id ? 's2member-sub-'.$stripe_request_id : md5(serialize($subscription)));
