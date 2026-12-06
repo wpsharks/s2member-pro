@@ -922,6 +922,13 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 				   || !self::finite_invoice_covers_period($invoice, $period, (string)$subscription->id))
 					return '';
 
+				//261206.1240 Repair a missing local finite cutoff after an acknowledged pause, even if the original invoice is still unpaid or a previous response was lost.
+				if($marker && !self::schedule_finite_collection_eot($subscription, $period['end']))
+				{
+					$retry_required = TRUE;
+					return '';
+				}
+
 				$paid = $u::subscription_invoice_is_paid($invoice, (string)$subscription->id, (string)$customer_id);
 				//261206.1106 A failed event may already have recovered by the time it arrives. Use the fresh invoice status; never pause for an unverified or terminal invoice.
 				if(!$paid && (!$allow_failed || $invoice->status !== 'open' || empty($invoice->amount_remaining)))
@@ -946,8 +953,17 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 						'metadata' => array('s2member_finite_final_invoice' => $invoice_id, 's2member_finite_owner' => self::finite_collection_owner((string)$subscription->id, $invoice_id))));
 					$u::log_entry(__FUNCTION__, $input_time, array('subscription_id' => (string)$subscription->id, 'invoice_id' => $invoice_id), time(), $result);
 					if($result instanceof \S2MemberPro\Stripe\Subscription && (string)$result->id === (string)$subscription->id
-					   && self::finite_collection_invoice_id($result) === $invoice_id && self::finite_final_period($result))
+					   && self::finite_collection_invoice_id($result) === $invoice_id && ($confirmed_period = self::finite_final_period($result))
+					   && $confirmed_period === $period)
+					{
+						//261206.1240 Collection can continue after the fixed access period. Schedule Core's ordinary EOT only after the provider has confirmed the pause.
+						if(!self::schedule_finite_collection_eot($result, $period['end']))
+						{
+							$retry_required = TRUE;
+							return '';
+						}
 						return 'Subscription `'.$subscription->id.'` has reached its final regular invoice. Subsequent collection paused; outstanding invoices remain collectible.';
+					}
 				}
 				else
 				{
@@ -987,6 +1003,48 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 				c_ws_plugin__s2member_database::lock_release($resource, $owner);
 			}
 			return '';
+		}
+
+		/**
+		 * Schedule the fixed contractual end of access independently of outstanding invoice collection.
+		 * @since 261206.1240
+		 */
+		public static function schedule_finite_collection_eot($subscription, $period_end)
+		{
+			if(!($period = self::finite_final_period($subscription)) || $period['end'] !== (int)$period_end || !self::finite_collection_invoice_id($subscription)) return FALSE;
+			$subscription_id = (string)$subscription->id;
+			$customer_id = is_object($subscription->customer) ? (string)$subscription->customer->id : (string)$subscription->customer;
+			$user_id = (int)c_ws_plugin__s2member_utils_users::get_user_id_with($subscription_id);
+			//261206.1240 After EOT or subscription replacement there is no local membership to expire. Collection cleanup must still be allowed to finish.
+			if(!$user_id) return TRUE;
+			//261206.1240 Coordinate with Core's worker so a redelivery cannot recreate a cutoff between EOT deletion and subscription-association cleanup.
+			$resource = 'auto-eot-system';
+			if(!is_string($owner = c_ws_plugin__s2member_database::lock_acquire($resource, 60))) return FALSE;
+			try
+			{
+				wp_cache_delete($user_id, 'user_meta');
+				if((string)get_user_option('s2member_subscr_gateway', $user_id) !== 'stripe'
+				   || (string)get_user_option('s2member_subscr_id', $user_id) !== $subscription_id
+				   || (string)get_user_option('s2member_subscr_cid', $user_id) !== $customer_id) return TRUE;
+				$user = new \WP_User($user_id);
+				if(!$user->ID || $user->has_cap('administrator') || get_user_option('s2member_auto_eot_time', $user_id)) return TRUE;
+				//261206.1240 The agreed end plus existing grace is an upper bound, NOT a paid-through record. Auto-EOT's existing enabled/disabled, demote/delete and refund policies still apply.
+				$eot = c_ws_plugin__s2member_utils_time::auto_eot_time($user_id, '', '', '', 0, 0, (int)$period_end);
+				$details = array('time'=>$eot, 'source'=>'stripe_finite_collection', 'updated_at'=>time(), 'subscr_id'=>$subscription_id);
+				if($eot <= 0 || c_ws_plugin__s2member_database::lock_is_owned($resource, $owner) !== TRUE) return FALSE;
+				//261206.1240 Write provenance first so a failed EOT write can be retried without mistaking our own cutoff for a manually scheduled EOT.
+				if(!update_user_option($user_id, 's2member_auto_eot_details', $details) && get_user_option('s2member_auto_eot_details', $user_id) !== $details) return FALSE;
+				wp_cache_delete($user_id, 'user_meta');
+				if((string)get_user_option('s2member_subscr_gateway', $user_id) !== 'stripe'
+				   || (string)get_user_option('s2member_subscr_id', $user_id) !== $subscription_id
+				   || (string)get_user_option('s2member_subscr_cid', $user_id) !== $customer_id || get_user_option('s2member_auto_eot_time', $user_id)) return TRUE;
+				if(c_ws_plugin__s2member_database::lock_is_owned($resource, $owner) !== TRUE) return FALSE;
+				return (bool)update_user_option($user_id, 's2member_auto_eot_time', $eot) || (int)get_user_option('s2member_auto_eot_time', $user_id) === $eot;
+			}
+			finally
+			{
+				c_ws_plugin__s2member_database::lock_release($resource, $owner);
+			}
 		}
 
 		/**
