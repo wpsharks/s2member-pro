@@ -1797,20 +1797,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 		 */
 		public static function pending_subscr_is_ready_to_process($stripe_subscription, $details = array())
 		{
-			if(!is_object($stripe_subscription) || empty($stripe_subscription->id) || empty($stripe_subscription->status))
+			//261206.0752 Apply the same paid-invoice guard to webhook recovery, including pending records created before invoice IDs were stored.
+			if(!self::subscription_fulfillment_invoice($stripe_subscription, (string)@$details['invoice_id']))
 				return FALSE;
-
-			if(!in_array((string)$stripe_subscription->status, array('active', 'trialing'), TRUE))
-				return FALSE;
-
-			//261203.0153 A trialing subscription is not proof that a paid trial's invoice has been paid. For newly recorded checkouts verify the exact invoice before fulfillment.
-			if(!empty($details['invoice_id']))
-			{
-				self::init_stripe_sdk();
-				$invoice = \S2MemberPro\Stripe\Invoice::retrieve((string)$details['invoice_id']);
-				if(!self::subscription_invoice_is_paid($invoice, (string)$stripe_subscription->id, (string)$stripe_subscription->customer))
-					return FALSE;
-			}
 
 			if(!empty($stripe_subscription->pending_setup_intent) && !self::pending_setup_intent_succeeded($stripe_subscription->pending_setup_intent))
 			{
@@ -1917,6 +1906,21 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 					return 'Pending Stripe subscription already processed for subscription ID: `'.$subscr_id.'`.';
 				}
 
+				//261206.0752 Recheck under the fulfillment lease: an old webhook snapshot or a successful SetupIntent alone cannot grant access.
+				if(empty($ipn['subscr_cid']) || !($subscription = self::get_customer_subscription((string)$ipn['subscr_cid'], $subscr_id))
+				   || !($subscription instanceof \S2MemberPro\Stripe\Subscription) || (string)$subscription->id !== $subscr_id
+				   || !($invoice = self::subscription_fulfillment_invoice($subscription, (string)@$details['invoice_id'])))
+					return FALSE;
+				if(!empty($details['gateway_checkout_id']))
+				{
+					$state = c_ws_plugin__s2member_gateway_checkouts::load_state_uncached((string)$details['gateway_checkout_id']);
+					if($state && ($state['gateway'] !== 'stripe' || $state['operation'] !== 'subscription'
+					   || (string)@$state['gateway_ids']['subscription_id'] !== $subscr_id
+					   || (string)@$state['gateway_ids']['customer_id'] !== (string)$ipn['subscr_cid']
+					   || (!empty($state['gateway_ids']['invoice_id']) && (string)$state['gateway_ids']['invoice_id'] !== (string)$invoice->id)))
+						return FALSE;
+				}
+
 				$ipn['s2member_paypal_proxy']              = 'stripe';
 
 				//261115.2222 Reuse isolated Notify during pending subscription reconciliation; keep the subsequent fulfillment check.
@@ -1926,6 +1930,10 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 
 				if(!self::pending_subscr_is_processed($subscr_id, $user_id))
 					return FALSE;
+
+				//261206.0752 Keep coverage separate from the signup vars and from EOT policy.
+				if(!self::record_subscription_invoice_access_through($user_id, $invoice, $subscr_id, (string)$ipn['subscr_cid']))
+					self::log_entry(__FUNCTION__, time(), array('subscription_id' => $subscr_id, 'invoice_id' => (string)$invoice->id), time(), 'Unable to record subscription access-through.');
 
 				//261117.0357 Stop before cancellation, emails/list updates or checkout completion if ownership was lost during Notify.
 				if(get_transient($lock_key) !== $owner || c_ws_plugin__s2member_database::lock_is_owned($resource, $owner) !== TRUE)
@@ -3332,6 +3340,168 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			return $invoice instanceof \S2MemberPro\Stripe\Invoice && $subscription_id && $customer_id
 			       && self::invoice_subscription_id($invoice) === $subscription_id && !empty($invoice->customer) && (string)$invoice->customer === $customer_id
 			       && isset($invoice->status, $invoice->amount_remaining) && $invoice->status === 'paid' && $invoice->amount_remaining === 0;
+		}
+
+		/**
+		 * Return the verified initial invoice before granting subscription access, or FALSE.
+		 * @since 261206.0752
+		 */
+		public static function subscription_fulfillment_invoice($subscription, $invoice_id = '')
+		{
+			if(!($subscription instanceof \S2MemberPro\Stripe\Subscription) || empty($subscription->id) || empty($subscription->customer)
+			   || !in_array((string)$subscription->status, array('active', 'trialing'), TRUE))
+				return FALSE;
+
+			//261206.0752 Older pending checkouts lack a saved first invoice ID. Only accept the latest invoice if Stripe identifies it as the creation invoice, never a renewal.
+			$legacy_pending = !$invoice_id;
+			if($legacy_pending)
+				$invoice_id = is_object($subscription->latest_invoice) ? (string)$subscription->latest_invoice->id : (string)$subscription->latest_invoice;
+			if(!preg_match('/^in_[A-Za-z0-9_]+$/D', (string)$invoice_id))
+				return FALSE;
+
+			self::init_stripe_sdk();
+			$invoice = \S2MemberPro\Stripe\Invoice::retrieve((string)$invoice_id);
+			if(!self::subscription_invoice_is_paid($invoice, (string)$subscription->id, (string)$subscription->customer)
+			   || (string)$invoice->id !== (string)$invoice_id || (string)$invoice->billing_reason !== 'subscription_create')
+				return FALSE;
+
+			//261206.0752 A free or paid trial must still finish any required card setup; a paid zero-amount invoice is legitimate.
+			if(!empty($subscription->pending_setup_intent))
+			{
+				$setup = $subscription->pending_setup_intent;
+				if(!is_object($setup))
+					$setup = \S2MemberPro\Stripe\SetupIntent::retrieve((string)$setup);
+				if(!($setup instanceof \S2MemberPro\Stripe\SetupIntent) || (string)$setup->status !== 'succeeded'
+				   || (string)$setup->customer !== (string)$subscription->customer)
+					return FALSE;
+			}
+			return $invoice;
+		}
+
+		/**
+		 * Verify the exact signed checkout's subscription and first invoice, independently of the browser's intent result.
+		 * @since 261206.0752
+		 */
+		public static function checkout_subscription_fulfillment($checkout_id, $customer_id, $subscription_id)
+		{
+			$state = c_ws_plugin__s2member_gateway_checkouts::load_state_uncached((string)$checkout_id);
+			if(!$state || $state['gateway'] !== 'stripe' || $state['operation'] !== 'subscription'
+			   || !$customer_id || !$subscription_id || (string)@$state['gateway_ids']['customer_id'] !== (string)$customer_id
+			   || (string)@$state['gateway_ids']['subscription_id'] !== (string)$subscription_id)
+				return FALSE;
+
+			try
+			{
+				$subscription = self::get_customer_subscription((string)$customer_id, (string)$subscription_id);
+				if(!($subscription instanceof \S2MemberPro\Stripe\Subscription) || (string)$subscription->id !== (string)$subscription_id
+				   || (string)@$subscription->metadata->s2member_gateway_checkout_id !== (string)$checkout_id
+				   || max(1, (int)@$subscription->metadata->s2member_gateway_checkout_generation) !== max(1, (int)@$state['context']['stripe_subscription_generation']))
+					return FALSE;
+				if(!($invoice = self::subscription_fulfillment_invoice($subscription, (string)@$state['gateway_ids']['invoice_id'])))
+					return FALSE;
+				return array('subscription' => $subscription, 'invoice' => $invoice);
+			}
+			catch(\Exception $exception)
+			{
+				self::log_entry(__FUNCTION__, time(), array('subscription_id' => $subscription_id), time(), $exception);
+				return FALSE;
+			}
+		}
+
+		/**
+		 * Extract the service period from one unambiguous paid subscription line, including zero-amount invoices.
+		 * @since 261206.0752
+		 */
+		public static function subscription_invoice_access_through_time($invoice, $subscription_id, $customer_id)
+		{
+			if(!self::subscription_invoice_is_paid($invoice, (string)$subscription_id, (string)$customer_id)
+			   || !isset($invoice->billing_reason, $invoice->lines->data, $invoice->lines->has_more)
+			   || !in_array($invoice->billing_reason, array('subscription_create', 'subscription_cycle', 'subscription'), TRUE)
+			   || $invoice->lines->has_more)
+				return 0;
+
+			$end = 0;
+			foreach($invoice->lines->data as $line)
+			{
+				if(isset($line->parent))
+				{
+					if((string)$line->parent->type !== 'subscription_item_details') continue;
+					$details = $line->parent->subscription_item_details;
+				}
+				else
+				{
+					if((string)$line->type !== 'subscription') continue;
+					$details = $line;
+				}
+				//261206.0752 Do not interpret prorations, multiple subscription lines or incomplete collections as a full purchased period.
+				if($end || !isset($details->proration) || $details->proration !== FALSE
+				   || (!empty($details->subscription) && (string)$details->subscription !== (string)$subscription_id)
+				   || empty($details->subscription_item) || !isset($line->period->start, $line->period->end)
+				   || (int)$line->period->start <= 0 || (int)$line->period->end <= (int)$line->period->start)
+					return 0;
+				$end = (int)$line->period->end;
+			}
+			return $end;
+		}
+
+		/**
+		 * Record a verified invoice's coverage for the currently associated WordPress member.
+		 * @since 261206.0752
+		 */
+		public static function record_subscription_invoice_access_through($user_id, $invoice, $subscription_id, $customer_id)
+		{
+			if(!($end = self::subscription_invoice_access_through_time($invoice, $subscription_id, $customer_id)))
+				return TRUE; // No unambiguous full period; do not guess or block an otherwise valid purchase.
+			if(!method_exists('c_ws_plugin__s2member_utils_users', 'record_user_subscr_access_through'))
+				return TRUE; //261206.0752 New Pro can still run with an older Framework, without the optional coverage record.
+			if((string)get_user_option('s2member_subscr_cid', $user_id) !== (string)$customer_id)
+				return FALSE;
+			return c_ws_plugin__s2member_utils_users::record_user_subscr_access_through($user_id, 'stripe', (string)$subscription_id, $end, (string)$invoice->id);
+		}
+
+		/**
+		 * Record a paid invoice for an already associated member; ignore unrelated or replaced subscriptions.
+		 * @since 261206.0755
+		 */
+		public static function record_current_subscription_invoice($invoice)
+		{
+			if(!($subscr_id = self::invoice_subscription_id($invoice)) || empty($invoice->customer)
+			   || !($user_id = c_ws_plugin__s2member_utils_users::get_user_id_with($subscr_id)))
+				return TRUE;
+			if((string)get_user_option('s2member_subscr_gateway', $user_id) !== 'stripe'
+			   || (string)get_user_option('s2member_subscr_id', $user_id) !== $subscr_id
+			   || (string)get_user_option('s2member_subscr_cid', $user_id) !== (string)$invoice->customer)
+				return TRUE;
+			return self::record_subscription_invoice_access_through($user_id, $invoice, $subscr_id, (string)$invoice->customer);
+		}
+
+		/**
+		 * Opportunistically capture the latest paid invoice on cancellation, including subscriptions created before coverage was stored.
+		 * @since 261206.0755
+		 */
+		public static function refresh_subscription_access_through($subscription)
+		{
+			if(!($subscription instanceof \S2MemberPro\Stripe\Subscription) || empty($subscription->latest_invoice) || empty($subscription->customer))
+				return TRUE;
+			try
+			{
+				self::init_stripe_sdk();
+				$invoice_id = is_object($subscription->latest_invoice) ? (string)$subscription->latest_invoice->id : (string)$subscription->latest_invoice;
+				$invoice = \S2MemberPro\Stripe\Invoice::retrieve($invoice_id);
+				//261206.0755 A current unpaid invoice or unrelated invoice never extends previously confirmed coverage.
+				if((string)$invoice->id === $invoice_id && self::subscription_invoice_is_paid($invoice, (string)$subscription->id, (string)$subscription->customer))
+					if(!self::record_current_subscription_invoice($invoice))
+					{
+						self::log_entry(__FUNCTION__, time(), array('subscription_id' => (string)$subscription->id), time(), 'Unable to record subscription access-through.');
+						return FALSE;
+					}
+				return TRUE;
+			}
+			catch(\Exception $exception)
+			{
+				self::log_entry(__FUNCTION__, time(), array('subscription_id' => (string)$subscription->id), time(), $exception);
+				return FALSE;
+			}
 		}
 
 		/**

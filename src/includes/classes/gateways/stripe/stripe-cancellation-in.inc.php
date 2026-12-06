@@ -111,6 +111,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_cancellation_in'))
 												$ipn['s2member_paypal_proxy']              = 'stripe';
 												$ipn['s2member_paypal_proxy_use']          = 'pro-emails';
 
+												//261206.0755 Recover verified coverage before calculating the cancellation EOT; an unpaid latest invoice cannot extend it.
+												c_ws_plugin__s2member_pro_stripe_utilities::refresh_subscription_access_through($stripe_subscription);
+
 												//261117.0057 Deliver the verified cancellation notification in-process; the shared helper preserves HTTP opt-out compatibility.
 												c_ws_plugin__s2member_pro_stripe_utilities::stripe_notify_body($ipn);
 											}

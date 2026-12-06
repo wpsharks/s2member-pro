@@ -180,6 +180,14 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 					{
 					//261202.2214 Resolve the original event's invoice relationship without modifying the signed/retrieved payload or requiring an endpoint API-version change.
 					$stripe_invoice_subscr_id = !empty($event->data->object) ? c_ws_plugin__s2member_pro_stripe_utilities::invoice_subscription_id($event->data->object) : '';
+					//261206.0755 Capture confirmed coverage before the existing monetary-notification age/amount filters. invoice.paid also includes legitimate zero-amount and out-of-band settlements.
+					if(!$skip_event_switch && in_array($event->type, array('invoice.payment_succeeded', 'invoice.paid'), TRUE)
+					   && !empty($event->data->object) && $stripe_invoice_subscr_id
+					   && !c_ws_plugin__s2member_pro_stripe_utilities::record_current_subscription_invoice($event->data->object))
+					{
+						$processing = $skip_event_switch = $stripe_retry_required = TRUE;
+						$stripe['s2member_log'][] = 'Unable to record verified subscription access-through; retry required.';
+					}
 					if(!$skip_event_switch)
 						switch($event->type)
 					{
@@ -508,13 +516,12 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_notify_in'))
 								}
 								else
 								{
-									//261110.0051 TO-DO: Review early Stripe deletion during paid/promotional trials. `customer.subscription.deleted`
-									//261110.0051 maps to `subscr_eot`; without an Auto-EOT (normal for active subscriptions), Core may demote immediately.
-									//261110.0051 Signup vars (`initial`, `initial_term`, `mc_amount1`, `period1`) record intended terms, not proven payment.
-									//261110.0051 Verify Stripe invoices/payments and independently granted access; `trial_end` alone is insufficient.
-									//261110.0051 Evaluate before proxying: Core demotion removes saved signup vars. Preserve manual EOTs/replacement guards.
-									//261110.0051 Compare other gateway cancellation/EOT semantics
-									//261110.0051 and test free/paid trials, early/scheduled cancellation, and duplicate/out-of-order webhooks before changing this mapping.
+									//261206.0755 Preserve the existing EOT notification type; Core can defer expiration until confirmed coverage plus grace. A deleted subscription's current period alone is not payment evidence.
+									if(!c_ws_plugin__s2member_pro_stripe_utilities::refresh_subscription_access_through($stripe_subscription))
+									{
+										$stripe['s2member_log'][] = 'Unable to refresh subscription access-through before EOT; retry required.';
+										break;
+									}
 									$ipn['txn_type']   = 'subscr_eot';
 									$ipn['subscr_cid'] = $ipn_signup_vars['subscr_cid'];
 									$ipn['subscr_id']  = $ipn_signup_vars['subscr_id'];

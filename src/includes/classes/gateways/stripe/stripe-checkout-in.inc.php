@@ -412,6 +412,11 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 								if(!$global_response && $cost_calculations['total'] > 0 && empty($new__subscr_id))
 									$global_response = array('response' => _x('The payment could not be completed. Please try again or contact Support.', 's2member-front', 's2member'), 'error' => TRUE); //260617 Do not activate paid Stripe subscriptions without confirmed payment/subscription status.
 
+								//261206.0752 Verify the signed subscription and its original invoice before any membership upgrade or paid registration. Pending checkout recovery remains separate.
+								if(!$global_response && $cost_calculations['total'] > 0 && empty($stripe_pending_subscr))
+									if(!($verified_subscription_fulfillment = c_ws_plugin__s2member_pro_stripe_utilities::checkout_subscription_fulfillment((string)@$gateway_checkout_state['id'], (string)@$new__subscr_cid, (string)@$new__subscr_id)))
+										$global_response = array('response' => _x('Your subscription payment could not be verified. Please reload this page or contact Support.', 's2member-front', 's2member'), 'error' => TRUE);
+
 								if(!$global_response)
 							{
 								$old__subscr_gateway  = get_user_option('s2member_subscr_gateway');
@@ -526,6 +531,15 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 									{
 										if($pending_checkout_processed)
 											c_ws_plugin__s2member_pro_stripe_utilities::delete_pending_subscr_details($new__subscr_id);
+
+										//261206.0752 Record coverage only after the new subscription is associated with this member.
+										if($pending_checkout_processed && !empty($verified_subscription_fulfillment)
+										   && !c_ws_plugin__s2member_pro_stripe_utilities::record_subscription_invoice_access_through($user_id, $verified_subscription_fulfillment['invoice'], $new__subscr_id, $new__subscr_cid))
+											c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array('subscription_id' => $new__subscr_id), time(), 'Unable to record subscription access-through.');
+
+										//261206.0755 The first regular payment may also be the last (rrt=1). Do not wait for the renewal-only webhook branch.
+										if($pending_checkout_processed && !empty($verified_subscription_fulfillment))
+											c_ws_plugin__s2member_pro_stripe_notify_in::_maybe_end_subscription_after_payment($new__subscr_cid, $verified_subscription_fulfillment['subscription'], (string)$verified_subscription_fulfillment['invoice']->id);
 
 										if(!empty($stripe_subscription_failed_charge_succeeded))
 											update_user_option($user_id, 's2member_auto_eot_time', $start_time);
@@ -712,6 +726,11 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 							if(!$global_response && $cost_calculations['total'] > 0 && empty($new__subscr_id))
 								$global_response = array('response' => _x('The payment could not be completed. Please try again or contact Support.', 's2member-front', 's2member'), 'error' => TRUE); //260617 Do not activate paid Stripe subscriptions without confirmed payment/subscription status.
+
+							//261206.0752 Verify the signed subscription and its original invoice before any membership upgrade or paid registration. Pending checkout recovery remains separate.
+							if(!$global_response && $cost_calculations['total'] > 0 && empty($stripe_pending_subscr))
+								if(!($verified_subscription_fulfillment = c_ws_plugin__s2member_pro_stripe_utilities::checkout_subscription_fulfillment((string)@$gateway_checkout_state['id'], (string)@$new__subscr_cid, (string)@$new__subscr_id)))
+									$global_response = array('response' => _x('Your subscription payment could not be verified. Please reload this page or contact Support.', 's2member-front', 's2member'), 'error' => TRUE);
 
 							if(!$global_response) // No errors thus far?
 							{
@@ -939,6 +958,15 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 											{
 												if($pending_checkout_processed)
 													c_ws_plugin__s2member_pro_stripe_utilities::delete_pending_subscr_details($new__subscr_id);
+
+												//261206.0752 Record coverage only after the new subscription is associated with this member.
+												if($pending_checkout_processed && !empty($verified_subscription_fulfillment)
+												   && !c_ws_plugin__s2member_pro_stripe_utilities::record_subscription_invoice_access_through($new__user_id, $verified_subscription_fulfillment['invoice'], $new__subscr_id, $new__subscr_cid))
+													c_ws_plugin__s2member_pro_stripe_utilities::log_entry(__FUNCTION__, time(), array('subscription_id' => $new__subscr_id), time(), 'Unable to record subscription access-through.');
+
+												//261206.0755 The first regular payment may also be the last (rrt=1). Do not wait for the renewal-only webhook branch.
+												if($pending_checkout_processed && !empty($verified_subscription_fulfillment))
+													c_ws_plugin__s2member_pro_stripe_notify_in::_maybe_end_subscription_after_payment($new__subscr_cid, $verified_subscription_fulfillment['subscription'], (string)$verified_subscription_fulfillment['invoice']->id);
 
 												setcookie('s2member_tracking', ($s2member_tracking = c_ws_plugin__s2member_utils_encryption::encrypt($new__subscr_id)), time() + 31556926, COOKIEPATH, COOKIE_DOMAIN).
 												setcookie('s2member_tracking', $s2member_tracking, time() + 31556926, SITECOOKIEPATH, COOKIE_DOMAIN).
