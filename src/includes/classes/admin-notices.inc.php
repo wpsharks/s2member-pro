@@ -20,6 +20,59 @@ if(!class_exists('c_ws_plugin__s2member_pro_admin_notices'))
 	class c_ws_plugin__s2member_pro_admin_notices
 	{
 		/**
+		 * Whether the current site needs the Stripe webhook event update notice.
+		 *
+		 * @since 261207.1718
+		 */
+		public static function stripe_webhook_update_notice_needed()
+		{
+			if(!is_admin() || is_network_admin() || !current_user_can('manage_options') || !current_user_can('create_users'))
+				return FALSE;
+
+			//261207.1718 Stripe is enabled by default on unconfigured sites; require both API keys before asking for a webhook review.
+			$o = $GLOBALS['WS_PLUGIN__']['s2member']['o'];
+			if(empty($o['pro_gateways_enabled']) || !in_array('stripe', (array)$o['pro_gateways_enabled'], TRUE)
+			   || empty($o['pro_stripe_api_secret_key']) || empty($o['pro_stripe_api_publishable_key']))
+				return FALSE;
+
+			//261207.1718 Acknowledgment is per site and per event-list revision, not per user or plugin version. No provider request is needed.
+			return (string)get_option('ws_plugin__s2member_pro_stripe_webhook_notice_ack', '') !== '1';
+		}
+
+		/**
+		 * Reminds administrators to review existing Stripe webhook event selections.
+		 *
+		 * @since 261207.1718
+		 */
+		public static function stripe_webhook_update_notice()
+		{
+			if(!self::stripe_webhook_update_notice_needed())
+				return;
+
+			$settings_url = admin_url('admin.php?page=ws-plugin--s2member-pro-stripe-ops&s2member-open-panel=stripe-webhook').'#ws-plugin--s2member-pro-stripe-webhook';
+			$dismiss_url = wp_nonce_url(add_query_arg('s2member-dismiss-stripe-webhook-update-notice', '1', admin_url()), 's2member-dismiss-stripe-webhook-update-notice');
+			$message = 's2Member\'s Stripe integration now handles additional webhook events. If your Stripe webhook is configured to receive only selected events, please add any missing ones so payment and subscription notifications continue to work correctly. If it already includes all events, no changes are needed.<br /><em>Please see: <a href="'.esc_url($settings_url).'">s2Member Pro > Stripe Options > Stripe Webhook/IPN Integration</a></em>';
+			c_ws_plugin__s2member_admin_notices::display_branded_notice('s2Member Pro: Stripe Webhook Update', $message, FALSE, $dismiss_url);
+		}
+
+		/**
+		 * Acknowledges the current webhook event-list revision for this site.
+		 *
+		 * @since 261207.1718
+		 */
+		public static function dismiss_stripe_webhook_update_notice()
+		{
+			if(!isset($_GET['s2member-dismiss-stripe-webhook-update-notice']) || $_GET['s2member-dismiss-stripe-webhook-update-notice'] !== '1'
+			   || !self::stripe_webhook_update_notice_needed())
+				return;
+
+			check_admin_referer('s2member-dismiss-stripe-webhook-update-notice');
+			update_option('ws_plugin__s2member_pro_stripe_webhook_notice_ack', '1', FALSE);
+			wp_safe_redirect(wp_get_referer() ? wp_get_referer() : admin_url());
+			exit;
+		}
+
+		/**
 		 * Supplies exact custom template files approved for Pro shortcodes.
 		 *
 		 * @package s2Member\Admin_Notices

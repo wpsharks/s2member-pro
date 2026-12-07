@@ -54,6 +54,10 @@ add_action('ws_plugin__s2member_shortcode_template_unapproved', 'c_ws_plugin__s2
 add_action('admin_init', 'c_ws_plugin__s2member_pro_admin_notices::dismiss_shortcode_template_notice');
 add_action('admin_notices', 'c_ws_plugin__s2member_pro_admin_notices::shortcode_template_notice', 11);
 
+//261207.1718 Ask configured Stripe sites to review the revised webhook event list.
+add_action('admin_init', 'c_ws_plugin__s2member_pro_admin_notices::dismiss_stripe_webhook_update_notice');
+add_action('admin_notices', 'c_ws_plugin__s2member_pro_admin_notices::stripe_webhook_update_notice', 11);
+
 add_action('widgets_init', 'c_ws_plugin__s2member_pro_widgets::login_widget_register');
 
 add_filter('ws_plugin__s2member_during_constants_c', 'c_ws_plugin__s2member_pro_constants::constants', 9, 2);

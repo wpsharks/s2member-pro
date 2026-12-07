@@ -243,7 +243,8 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 
 			echo '</div>'."\n";
 
-			echo '<div class="ws-menu-page-group" title="Stripe Webhook/IPN Integration">'."\n";
+			//261207.1718 Open the exact webhook instructions from the event update notice.
+			echo '<div id="ws-plugin--s2member-pro-stripe-webhook" class="ws-menu-page-group" title="Stripe Webhook/IPN Integration"'.((!empty($_GET['s2member-open-panel']) && $_GET['s2member-open-panel'] === 'stripe-webhook') ? ' default-state="open"' : '').'>'."\n";
 
 			echo '<div class="ws-menu-page-section ws-plugin--s2member-pro-stripe-ipn-section">'."\n";
 			echo '<a href="http://www.s2member.com/r/stripe/" target="_blank"><img src="'.esc_attr($GLOBALS["WS_PLUGIN__"]["s2member_pro"]["c"]["dir_url"]).'/src/images/stripe-logo.png" class="ws-menu-page-right" style="width:250px; height:116px; background:#0D1F2F; border-radius:5px; border:0; margin-bottom:10px;" alt="." /></a>'."\n";
