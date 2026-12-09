@@ -416,8 +416,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_responses'))
 					else if((float)$attr['tp'] && $attr['ta'] && !is_numeric($attr['ta']))
 						$response = array('response' => _x('Invalid form configuration. Invalid "ta" attribute. The Trial Amount. When provided, must be numeric.', "s2member-admin", 's2member'), 'error' => TRUE);
 
-					else if((float)$attr['tp'] && $attr['ta'] && $attr['ta'] < 0.50)
-						$response = array('response' => _x('Invalid form configuration. Invalid "ta" attribute. The Trial Amount. When provided, must be >= 0.50.', 's2member-admin', 's2member'), 'error' => TRUE);
+					//261209.1506 A free initial period may be represented as 0 or 0.00; only nonzero amounts must meet the minimum.
+					else if((float)$attr['tp'] && (float)$attr['ta'] && (float)$attr['ta'] < 0.50)
+						$response = array('response' => _x('Invalid form configuration. Invalid "ta" attribute. The Trial Amount. When provided, must be 0.00 or >= 0.50.', 's2member-admin', 's2member'), 'error' => TRUE);
 
 					else if((float)$attr['tp'] && $attr['ta'] && $attr['ta'] > 999999.99)
 						$response = array('response' => _x('Invalid form configuration. Invalid "ta" attribute. The Trial Amount. When provided, must be <= 999999.99.', 's2member-admin', 's2member'), 'error' => TRUE);
