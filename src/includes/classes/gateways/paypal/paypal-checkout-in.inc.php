@@ -71,6 +71,14 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 								//260808 Safely unserialize the form attributes.
 								$post_vars["attr"]   = (!empty($post_vars["attr"])) ? (array)c_ws_plugin__s2member_utils_arrays::maybe_unserialize(c_ws_plugin__s2member_utils_encryption::decrypt($post_vars["attr"])) : array();
 								$post_vars["attr"]   = apply_filters("ws_plugin__s2member_pro_paypal_checkout_post_attr", $post_vars["attr"], get_defined_vars());
+
+								//261209.2346 Validate the signed calendar quote before any legacy provider payment or profile request.
+								try {
+									$calendar_start = c_ws_plugin__s2member_pro_utilities::calendar_legacy_rs_start($post_vars["attr"]);
+								} catch(UnexpectedValueException $e) {
+									$global_response = array("response" => _x('The calendar payment offer has expired. Please reload the form and try again.', "s2member-front", "s2member"), "error" => true);
+									return;
+								}
 								if(!empty($xco_post_vars))
 									{
 										$post_vars["attr"]["captcha"] = "0"; // No need to revalidate captcha in this case.
@@ -228,6 +236,9 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																	/* After Trial is over. */c_ws_plugin__s2member_pro_paypal_utilities::paypal_start_time($period1) :
 																	/* Or next billing cycle. */c_ws_plugin__s2member_pro_paypal_utilities::paypal_start_time($period3);
 
+																//261209.2346 Use the resolved calendar date for real profiles; preserve ordinary and all-zero local terms.
+																$calendar_profile = $calendar_start && (float)$post_vars["attr"]["tp"] && ($cost_calculations["trial_total"] > 0 || $cost_calculations["total"] > 0);
+																if($calendar_profile) $start_time = $calendar_start;
 																$reference = $start_time.":".$period1.":".$period3."~".$_SERVER["HTTP_HOST"]."~".$post_vars["attr"]["level_ccaps_eotper"];
 
 																update_user_meta($user_id, "first_name", $post_vars["first_name"]).update_user_meta($user_id, "last_name", $post_vars["last_name"]);
@@ -256,7 +267,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																		$paypal["MAXFAILEDPAYMENTS"] = $post_vars["attr"]["rra"];
 																		$paypal["AUTOBILLOUTAMT"] = apply_filters("ws_plugin__s2member_pro_paypal_auto_bill_op", "AddToNextBilling", get_defined_vars());
 
-																		$paypal["PROFILESTARTDATE"] = date("Y-m-d", $start_time)."T00:00:00Z";
+																		$paypal["PROFILESTARTDATE"] = ($calendar_profile ? gmdate("Y-m-d", $start_time) : date("Y-m-d", $start_time))."T00:00:00Z";
 
 																		$paypal["BILLINGPERIOD"] = c_ws_plugin__s2member_paypal_utilities::paypal_pro_term($post_vars["attr"]["rt"]);
 																		$paypal["TOTALBILLINGCYCLES"] = ($post_vars["attr"]["rr"]) ? (($post_vars["attr"]["rrt"]) ? $post_vars["attr"]["rrt"] : "0") : "1";
@@ -373,6 +384,9 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 															/* After Trial is over. */c_ws_plugin__s2member_pro_paypal_utilities::paypal_start_time($period1) :
 															/* Or next billing cycle. */c_ws_plugin__s2member_pro_paypal_utilities::paypal_start_time($period3);
 
+														//261209.2346 Use the resolved calendar date for real profiles; preserve ordinary and all-zero local terms.
+														$calendar_profile = $calendar_start && (float)$post_vars["attr"]["tp"] && ($cost_calculations["trial_total"] > 0 || $cost_calculations["total"] > 0);
+														if($calendar_profile) $start_time = $calendar_start;
 														$reference = $start_time.":".$period1.":".$period3."~".$_SERVER["HTTP_HOST"]."~".$post_vars["attr"]["level_ccaps_eotper"];
 
 														if /* Recurring Profile. */(!($paypal = array()))
@@ -399,7 +413,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																$paypal["MAXFAILEDPAYMENTS"] = $post_vars["attr"]["rra"];
 																$paypal["AUTOBILLOUTAMT"] = apply_filters("ws_plugin__s2member_pro_paypal_auto_bill_op", "AddToNextBilling", get_defined_vars());
 
-																$paypal["PROFILESTARTDATE"] = date("Y-m-d", $start_time)."T00:00:00Z";
+																$paypal["PROFILESTARTDATE"] = ($calendar_profile ? gmdate("Y-m-d", $start_time) : date("Y-m-d", $start_time))."T00:00:00Z";
 
 																$paypal["BILLINGPERIOD"] = c_ws_plugin__s2member_paypal_utilities::paypal_pro_term($post_vars["attr"]["rt"]);
 																$paypal["TOTALBILLINGCYCLES"] = ($post_vars["attr"]["rr"]) ? (($post_vars["attr"]["rrt"]) ? $post_vars["attr"]["rrt"] : "0") : "1";

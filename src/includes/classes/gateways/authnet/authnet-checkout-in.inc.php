@@ -68,6 +68,14 @@ if(!class_exists("c_ws_plugin__s2member_pro_authnet_checkout_in"))
 								$post_vars["attr"]   = (!empty($post_vars["attr"])) ? (array)c_ws_plugin__s2member_utils_arrays::maybe_unserialize(c_ws_plugin__s2member_utils_encryption::decrypt($post_vars["attr"])) : array();
 								$post_vars["attr"] = apply_filters("ws_plugin__s2member_pro_authnet_checkout_post_attr", $post_vars["attr"], get_defined_vars());
 
+								//261209.2346 Validate the signed calendar quote before any legacy provider payment or profile request.
+								try {
+									$calendar_start = c_ws_plugin__s2member_pro_utilities::calendar_legacy_rs_start($post_vars["attr"]);
+								} catch(UnexpectedValueException $e) {
+									$global_response = array("response" => _x('The calendar payment offer has expired. Please reload the form and try again.', "s2member-front", "s2member"), "error" => true);
+									return;
+								}
+
 								$post_vars["name"] = trim($post_vars["first_name"]." ".$post_vars["last_name"]);
 								$post_vars["email"] = apply_filters("user_registration_email", sanitize_email((string)@$post_vars["email"]), get_defined_vars());
 								$post_vars["username"] = (is_multisite()) ? strtolower((string)@$post_vars["username"]) : (string)@$post_vars["username"]; // Force lowercase.
@@ -126,6 +134,9 @@ if(!class_exists("c_ws_plugin__s2member_pro_authnet_checkout_in"))
 														c_ws_plugin__s2member_pro_authnet_utilities::authnet_start_time($period1) : // After Trial is over.
 														c_ws_plugin__s2member_pro_authnet_utilities::authnet_start_time($period3); // Or next billing cycle.
 
+														//261209.2346 Use the resolved calendar date for real profiles; preserve ordinary and all-zero local terms.
+														$calendar_profile = $calendar_start && (float)$post_vars["attr"]["tp"] && ($cost_calculations["trial_total"] > 0 || $cost_calculations["total"] > 0);
+														if($calendar_profile) $start_time = $calendar_start;
 														$reference = $start_time.":".$period1.":".$period3."~".$_SERVER["HTTP_HOST"]."~".$post_vars["attr"]["level_ccaps_eotper"]."~".$cost_calculations["cur"];
 
 														update_user_meta($user_id, "first_name", $post_vars["first_name"]).update_user_meta($user_id, "last_name", $post_vars["last_name"]);
@@ -194,7 +205,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_authnet_checkout_in"))
 																$authnet["x_amount"] = $cost_calculations["total"];
 																$authnet["x_currency_code"] = $cost_calculations["cur"];
 
-																$authnet["x_start_date"] = date("Y-m-d", $start_time);
+																$authnet["x_start_date"] = ($calendar_profile ? gmdate("Y-m-d", $start_time) : date("Y-m-d", $start_time));
 
 																$authnet["x_unit"] = "days"; // Always calculated in days.
 																$authnet["x_length"] = c_ws_plugin__s2member_pro_authnet_utilities::authnet_per_term_2_days($post_vars["attr"]["rp"], $post_vars["attr"]["rt"]);
@@ -315,6 +326,9 @@ if(!class_exists("c_ws_plugin__s2member_pro_authnet_checkout_in"))
 														c_ws_plugin__s2member_pro_authnet_utilities::authnet_start_time($period1) : // After Trial is over.
 														c_ws_plugin__s2member_pro_authnet_utilities::authnet_start_time($period3); // Or next billing cycle.
 
+														//261209.2346 Use the resolved calendar date for real profiles; preserve ordinary and all-zero local terms.
+														$calendar_profile = $calendar_start && (float)$post_vars["attr"]["tp"] && ($cost_calculations["trial_total"] > 0 || $cost_calculations["total"] > 0);
+														if($calendar_profile) $start_time = $calendar_start;
 														$reference = $start_time.":".$period1.":".$period3."~".$_SERVER["HTTP_HOST"]."~".$post_vars["attr"]["level_ccaps_eotper"]."~".$cost_calculations["cur"];
 
 														if(!($_authnet = array()) // A first Initial/Trial payment?
@@ -381,7 +395,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_authnet_checkout_in"))
 																$authnet["x_amount"] = $cost_calculations["total"];
 																$authnet["x_currency_code"] = $cost_calculations["cur"];
 
-																$authnet["x_start_date"] = date("Y-m-d", $start_time);
+																$authnet["x_start_date"] = ($calendar_profile ? gmdate("Y-m-d", $start_time) : date("Y-m-d", $start_time));
 
 																$authnet["x_unit"] = "days"; // Always calculated in days.
 																$authnet["x_length"] = c_ws_plugin__s2member_pro_authnet_utilities::authnet_per_term_2_days($post_vars["attr"]["rp"], $post_vars["attr"]["rt"]);

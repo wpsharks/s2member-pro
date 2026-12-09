@@ -45,6 +45,35 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 		class c_ws_plugin__s2member_pro_utilities
 			{
 
+
+				/**
+				 * Resolve the previously authenticated rs quote for date-only legacy billing APIs.
+				 * Zero means there is no introductory period; callers retain the normal billing calculation.
+				 * @throws UnexpectedValueException If the quote cannot be used for a new payment attempt.
+				 */
+				public static function calendar_legacy_rs_start($attr, $now = NULL)
+				{
+					if(empty($attr['s2cal_rs'])) return 0;
+					//261209.2346 Do not collect a stale prorated offer or recompute its price after approval.
+					$error = 'The calendar payment offer has expired. Please reload the form and try again.';
+					foreach(array('s2cal_start', 's2cal_quote_date', 's2cal_timezone', 'tp', 'tt') as $key)
+						if(!isset($attr[$key]) || !is_scalar($attr[$key])) throw new UnexpectedValueException($error);
+					if(!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', (string)$attr['s2cal_start']) || !preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/D', (string)$attr['s2cal_quote_date'])
+					   || strpos((string)$attr['s2cal_timezone'], chr(0)) !== FALSE) throw new UnexpectedValueException($error);
+					try {
+						$zone = new DateTimeZone((string)$attr['s2cal_timezone']);
+						$today = (new DateTimeImmutable('@'.(int)($now === NULL ? time() : $now)))->setTimezone($zone)->format('Y-m-d');
+						$utc = new DateTimeZone('UTC');
+						$start = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$attr['s2cal_start'], $utc);
+						$quote = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$attr['s2cal_quote_date'], $utc);
+					} catch(Exception $e) { throw new UnexpectedValueException($error); }
+					if(!$start || !$quote || $start->format('Y-m-d') !== (string)$attr['s2cal_start'] || $quote->format('Y-m-d') !== $today
+					   || (string)$attr['s2cal_quote_date'] !== $today || $start < $quote || $attr['tt'] !== 'D'
+					   || !ctype_digit((string)$attr['tp']) || (int)$attr['tp'] !== (int)$quote->diff($start)->days)
+						throw new UnexpectedValueException($error);
+					return $start > $quote ? $start->getTimestamp() : 0;
+				}
+
 				/**
 				* Converts Currency Codes to Currency Symbols (deprecated).
 				*
