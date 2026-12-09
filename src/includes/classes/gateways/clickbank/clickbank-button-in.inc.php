@@ -73,7 +73,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_clickbank_button_in"))
 						$attr["rr"] = /* Independent Ccaps do NOT recur. Only after running shortcode_atts(). */ ($attr["level"] === "*") ? "0" : $attr["rr"];
 
 						//261018.0636 ClickBank controls product billing; only local Buy Now EOT may be resolved.
-						$calendar_terms = c_ws_plugin__s2member_pro_utilities::calendar_payment_terms($attr, "clickbank");
+						$calendar_terms = c_ws_plugin__s2member_pro_utilities::calendar_payment_terms($attr, "clickbank", NULL, $calendar_metadata);
 						if($calendar_terms["error"] !== "") return '<div class="s2member-pro-calendar-error">'.esc_html($calendar_terms["error"]).'</div>';
 						$attr = $calendar_terms["attr"];
 						unset($attr["rs"], $attr["sa"], $attr["re"]); //261018.0640 Do not alter standard ClickBank shortcode data.
@@ -232,7 +232,12 @@ if(!class_exists("c_ws_plugin__s2member_pro_clickbank_button_in"))
 								$code = preg_replace("/%%referencing%%/", (($referencing = c_ws_plugin__s2member_utils_users::get_user_subscr_or_wp_id()) ? c_ws_plugin__s2member_utils_strings::esc_refs("&amp;s2_referencing=".urlencode($referencing)) : ""), $code);
 
 								if(preg_match('/ href\="(.*?)"/', $code, $m) && ($url = c_ws_plugin__s2member_utils_urls::n_amps($m[1])))
-									$code = preg_replace('/ href\=".*?"/', ' href="'.c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr(c_ws_plugin__s2member_utils_urls::add_s2member_sig($url))).'"', $code);
+									{
+										$signed_url = c_ws_plugin__s2member_utils_urls::add_s2member_sig($url);
+										//261209.2346 Keep optional calendar diagnostics separate from the mandatory purchase signature.
+										$signed_url = c_ws_plugin__s2member_pro_clickbank_utilities::clickbank_calendar_url($signed_url, $calendar_metadata);
+										$code = preg_replace('/ href\=".*?"/', ' href="'.c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr($signed_url)).'"', $code);
+									}
 
 								$code = $_code = ($attr["image"] && $attr["image"] !== "default") ? preg_replace('/ src\="(.*?)"/', ' src="'.c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr($attr["image"])).'"', $code) : preg_replace('/ src\="(.*?)"/', ' src="'.c_ws_plugin__s2member_utils_strings::esc_refs(esc_attr($default_image)).'"', $code);
 

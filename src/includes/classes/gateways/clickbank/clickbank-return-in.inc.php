@@ -113,6 +113,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_clickbank_return_in'))
 							$rtn['item_number'] = $s2vars['s2_invoice'];
 							$rtn['item_name']   = $s2vars['s2_desc'];
 
+							//261209.2346 Persist only the calendar fields authenticated by the signed SALE parser.
+							$rtn = array_merge($rtn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($s2vars));
+
 							$rtn_q = '&s2member_paypal_proxy=clickbank&s2member_paypal_proxy_use=standard-emails';
 							if(!empty($_GET['s2member_pro_clickbank_return_success'])) // Using a custom Return URL on success?
 								$rtn_q .= '&s2member_paypal_return_success='.rawurlencode(trim(stripslashes($_GET['s2member_pro_clickbank_return_success'])));

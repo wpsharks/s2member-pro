@@ -107,6 +107,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_clickbank_notify_v2_1_in'))
 						$ipn['item_number'] = $s2vars['s2_invoice'];
 						$ipn['item_name']   = $s2vars['s2_desc'];
 
+						//261209.2346 Persist only the calendar fields authenticated by the signed SALE parser.
+						$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($s2vars));
+
 						$ipn['s2member_paypal_proxy']              = 'clickbank';
 						$ipn['s2member_paypal_proxy_use']          = 'standard-emails';
 

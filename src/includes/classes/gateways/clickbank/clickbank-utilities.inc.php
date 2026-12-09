@@ -184,6 +184,57 @@ if(!class_exists('c_ws_plugin__s2member_pro_clickbank_utilities'))
 		}
 
 		/**
+		 * Append optional, authenticated calendar end metadata to an already signed membership link.
+		 * The separate MAC binds the metadata to that exact purchase signature. Losing the optional
+		 * parameter must not invalidate the original purchase or its purchased duration.
+		 */
+		public static function clickbank_calendar_url($url, $metadata)
+		{
+			//261209.2346 ClickBank seller variables have a 128-byte limit; keep the re-only record compact.
+			if(!is_array($metadata) || empty($metadata['s2cal_re']) || empty($metadata['s2cal_end']))
+				return $url;
+			wp_parse_str((string)parse_url($url, PHP_URL_QUERY), $vars);
+			if(empty($vars['_s2member_sig']) || !is_string($vars['_s2member_sig']))
+				return $url;
+			$keys = array('s2cal_re', 's2cal_end', 's2cal_quote_date', 's2cal_timezone', 's2cal_rp', 's2cal_rt');
+			$values = array();
+			foreach($keys as $key)
+			{
+				if(!isset($metadata[$key]) || !is_scalar($metadata[$key]) || strpos((string)$metadata[$key], '|') !== FALSE)
+					return $url;
+				$values[] = (string)$metadata[$key];
+			}
+			$payload = rtrim(strtr(base64_encode(implode('|', $values)), '+/', '-_'), '=');
+			$mac = self::clickbank_calendar_mac($vars['_s2member_sig'], $payload);
+			$token = $payload.'.'.$mac;
+			return strlen($token) <= 128 ? $url.'&s2_cal='.$token : $url;
+		}
+
+		protected static function clickbank_calendar_mac($signature, $payload)
+		{
+			$mac = hash_hmac('sha256', 's2member-clickbank-calendar-v1|'.$signature.'|'.$payload, c_ws_plugin__s2member_utils_encryption::key(), TRUE);
+			return rtrim(strtr(base64_encode(substr($mac, 0, 16)), '+/', '-_'), '=');
+		}
+
+		/**
+		 * Recover the optional record only after the original SALE signature was verified.
+		 */
+		protected static function clickbank_calendar_sale_metadata($vars, $token)
+		{
+			if(!is_string($token) || strlen($token) > 128 || !preg_match('/^([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]{22})$/D', $token, $parts)
+			   || empty($vars['_s2member_sig']) || !is_string($vars['_s2member_sig'])
+			   || !hash_equals(self::clickbank_calendar_mac($vars['_s2member_sig'], $parts[1]), $parts[2]))
+				return array();
+			$decoded = base64_decode(strtr($parts[1], '-_', '+/'), TRUE);
+			if(!is_string($decoded))
+				return array();
+			$values = explode('|', $decoded);
+			if(count($values) !== 6 || $values[0] === '' || $values[1] === '')
+				return array();
+			return array_combine(array('s2cal_re', 's2cal_end', 's2cal_quote_date', 's2cal_timezone', 's2cal_rp', 's2cal_rt'), $values);
+		}
+
+		/**
 		 * Parses s2Vars passed through by ClickBank.
 		 *
 		 * @package s2Member\ClickBank
@@ -208,10 +259,15 @@ if(!class_exists('c_ws_plugin__s2member_pro_clickbank_utilities'))
 					if(!preg_match('/^(?:s2_|_s2member_sig)/', $var)) // These will always be included in a signature.
 						unset($s2vars[$var]);
 
+			//261209.2346 An optional calendar record can be missing or damaged without changing the original purchase signature.
+			$calendar_token = isset($s2vars['s2_cal']) ? $s2vars['s2_cal'] : '';
+			unset($s2vars['s2_cal']);
 			$is_sale = preg_match('/^(?:TEST_)?SALE$/i', (string)$type);
 			//260830.2347 PHP 8.1+ deprecates NULL for http_build_query()'s string $numeric_prefix argument; '' preserves the historical query output.
-			if(!$is_sale || c_ws_plugin__s2member_utils_urls::s2member_sig_ok(http_build_query($s2vars, '', '&')))
-				return $s2vars; // Looks good. Return ``$s2vars``.
+			if(!$is_sale)
+				return $s2vars; // Preserve the legacy non-SALE compatibility rule without importing calendar metadata.
+			if(c_ws_plugin__s2member_utils_urls::s2member_sig_ok(http_build_query($s2vars, '', '&')))
+				return array_merge($s2vars, self::clickbank_calendar_sale_metadata($s2vars, $calendar_token));
 
 			return array(); // Default empty array.
 		}
@@ -238,10 +294,15 @@ if(!class_exists('c_ws_plugin__s2member_pro_clickbank_utilities'))
 					if(!preg_match('/^(?:s2_|_s2member_sig)/', $var)) // These will always be included in a signature.
 						unset($s2vars[$var]);
 
+			//261209.2346 An optional calendar record can be missing or damaged without changing the original purchase signature.
+			$calendar_token = isset($s2vars['s2_cal']) ? $s2vars['s2_cal'] : '';
+			unset($s2vars['s2_cal']);
 			$is_sale = preg_match('/^(?:TEST_)?SALE$/i', (string)$type);
 			//260830.2347 PHP 8.1+ deprecates NULL for http_build_query()'s string $numeric_prefix argument; '' preserves the historical query output.
-			if(!$is_sale || c_ws_plugin__s2member_utils_urls::s2member_sig_ok(http_build_query($s2vars, '', '&')))
-				return $s2vars; // Looks good. Return ``$s2vars``.
+			if(!$is_sale)
+				return $s2vars; // Preserve the legacy non-SALE compatibility rule without importing calendar metadata.
+			if(c_ws_plugin__s2member_utils_urls::s2member_sig_ok(http_build_query($s2vars, '', '&')))
+				return array_merge($s2vars, self::clickbank_calendar_sale_metadata($s2vars, $calendar_token));
 
 			return array(); // Default empty array.
 		}
