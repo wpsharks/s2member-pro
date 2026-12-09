@@ -165,13 +165,15 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 						$regularStart = NULL;
 						if($rs !== '') {
 							//261018.0627 Date-only rs sets the first regular charge; a same-day rs starts regular payments immediately.
-							$regularStart = self::calendar_date($rs, $today, FALSE);
-							$maxStart = self::calendar_add_period($today, (int)$attr['rp'], $attr['rt']);
-							if($regularStart > $maxStart) throw new InvalidArgumentException('rs must be within one regular billing period.');
-							$days = (int)$today->diff($regularStart)->days;
-							if($days > 365) throw new InvalidArgumentException('The initial billing period exceeds the supported 365-day limit.');
+							//261209.0849 Work with local calendar dates in UTC for arithmetic; a DST transition at midnight must not change the day count.
+							$checkoutDay = new DateTimeImmutable($today->format('Y-m-d'), new DateTimeZone('UTC'));
+							$regularStart = self::calendar_date($rs, $checkoutDay, FALSE, $attr['rt']);
+							$days = (int)$checkoutDay->diff($regularStart)->days;
+							//261209.0849 An initial period may span multiple regular terms; retain the supported day-based trial limits.
+							$maxDays = $gateway === 'stripe' ? 730 : 365;
+							if($days > $maxDays) throw new InvalidArgumentException('The initial billing period exceeds the supported '.$maxDays.'-day limit.');
 							if($days) {
-								$amount = $sa === '' ? self::calendar_initial_amount($attr, $today, $regularStart, $days) : $sa;
+								$amount = $sa === '' ? self::calendar_initial_amount($attr, $checkoutDay, $regularStart, $days) : $sa;
 								if(!is_numeric($amount) || !is_finite((float)$amount) || (float)$amount < 0)
 									throw new InvalidArgumentException('sa must be a nonnegative numeric amount.');
 								//261018.1755 Auto proration must not fail checkout or become free when rounded below an existing gateway charge minimum; explicit sa remains authoritative.
@@ -208,12 +210,18 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 				 * @param string $value `dd`, `mm-dd`, or `yyyy-mm-dd`.
 				 * @param DateTimeImmutable $today Local checkout day.
 				 * @param bool $expiration Whether `31` represents current month's last purchased-term day.
+				 * @param string|null $unit Regular billing unit for rs; NULL preserves legacy parser behavior.
 				 * @return DateTimeImmutable Resolved calendar day.
 				 */
-				public static function calendar_date($value, $today, $expiration)
+				public static function calendar_date($value, $today, $expiration, $unit = NULL)
 				{
 					if(!is_string($value)) throw new InvalidArgumentException('Invalid calendar date.');
 					$tz = $today->getTimezone();
+					//261209.0849 Validate the requested billing day in every rs format, before any leap-day adjustment.
+					if(!$expiration && $unit === 'M' && preg_match('/^(?:\d{4}-)?(?:\d{2}-)?(29|30|31)$/D', $value))
+						throw new InvalidArgumentException('For monthly billing, rs must specify a day from 01 to 28, so the payment date exists every month.');
+					if(!$expiration && $unit === 'Y' && preg_match('/^(?:\d{4}-)?02-29$/D', $value))
+						throw new InvalidArgumentException('For annual billing, rs cannot specify February 29, because that date does not exist every year.');
 					if(preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) {
 						$date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, $tz);
 						if(!$date || $date->format('Y-m-d') !== $value || $date < $today)
@@ -222,10 +230,15 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 					}
 					if(preg_match('/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/D', $value, $matches)) {
 						$year = (int)$today->format('Y');
-						for($i = 0; $i < 2; $i++) {
+						//261209.0849 Daily/weekly rs on February 29 selects the next actual occurrence, not a different date.
+						$leapStart = !$expiration && in_array($unit, array('D', 'W'), TRUE) && $matches[1] === '02' && $matches[2] === '29';
+						for($i = 0; $i < ($leapStart ? 9 : 2); $i++) {
 							$day = (int)$matches[2];
-							//261018.0627 For annual February 29, use February 28 in non-leap years.
-							if($matches[1] === '02' && $day === 29 && !checkdate(2, 29, $year)) $day = 28;
+							//261018.0627 Preserve the existing February 29 fallback for re and legacy parser calls.
+							if($matches[1] === '02' && $day === 29 && !checkdate(2, 29, $year)) {
+								if($leapStart) { $year++; continue; }
+								$day = 28;
+							}
 							if(!checkdate((int)$matches[1], $day, $year)) throw new InvalidArgumentException('Invalid recurring calendar date.');
 							$date = $today->setDate($year, (int)$matches[1], $day);
 							if($date >= $today) return $date;
@@ -234,8 +247,8 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 					}
 					if(preg_match('/^(0[1-9]|[12]\d|3[01])$/D', $value, $matches)) {
 						$day = (int)$matches[1];
-						if(!$expiration && $day > 28)
-							throw new InvalidArgumentException('Monthly rs supports days 01 through 28; the month-end billing anchor is not portable.');
+						if(!$expiration && $unit === NULL && $day > 28)
+							throw new InvalidArgumentException('For monthly billing, rs must specify a day from 01 to 28, so the payment date exists every month.');
 						if($expiration) {
 							//261018.0627 Day 31 is month-end in the selected month, never an overflow into the next month.
 							if($day === 31) $day = (int)$today->format('t');
@@ -243,13 +256,16 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 								throw new InvalidArgumentException('This end-of-term day does not exist in the current month.');
 							return $today->setDate((int)$today->format('Y'), (int)$today->format('m'), $day);
 						}
-						$date = $today->setDate((int)$today->format('Y'), (int)$today->format('m'), $day);
-						if($date < $today) {
-							//261018.0635 Advance the date first; referencing the old month inside the chained expression discarded the rollover.
-							$date = $date->modify('first day of next month');
-							$date = $date->setDate((int)$date->format('Y'), (int)$date->format('m'), $day);
+						//261209.0849 Select the next actual day of the month; never let PHP overflow a missing day into another date.
+						$month = $today->modify('first day of this month');
+						for($i = 0; $i < 3; $i++, $month = $month->modify('first day of next month')) {
+							if($day > (int)$month->format('t')) continue;
+							$date = $month->setDate((int)$month->format('Y'), (int)$month->format('m'), $day);
+							if($date < $today) continue;
+							if($unit === 'Y' && $date->format('m-d') === '02-29')
+								throw new InvalidArgumentException('For annual billing, rs cannot specify February 29, because that date does not exist every year.');
+							return $date;
 						}
-						return $date;
 					}
 					throw new InvalidArgumentException('Calendar dates must use dd, mm-dd, or yyyy-mm-dd.');
 				}
@@ -276,7 +292,7 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 				}
 
 				/**
-				 * Prorate the initial charge by actual calendar days in the full billing period ending at rs.
+				 * Price complete regular terms backward from rs, then prorate the remaining initial days.
 				 * @package s2Member\Utilities
 				 * @since 261018
 				 * @param array $attr Regular price/period.
@@ -290,15 +306,33 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 					$rp = (int)$attr['rp']; $unit = $attr['rt'];
 					if($rp < 1 || !in_array($unit, array('D', 'W', 'M', 'Y'), TRUE))
 						throw new InvalidArgumentException('Invalid period for automatic starting amount.');
-					if($unit === 'M' || $unit === 'Y') {
-						//261019.2037 Subtract from day 1, then clamp to the prior month/year's last day; PHP's default subtraction can overflow at month ends and Feb 29.
-						$anchor = $start->modify('first day of this month')->sub(new DateInterval('P'.$rp.$unit));
-						$periodStart = $anchor->setDate((int)$anchor->format('Y'), (int)$anchor->format('m'), min((int)$start->format('j'), (int)$anchor->format('t')));
-					} else $periodStart = $start->sub(new DateInterval('P'.$rp.$unit));
-					$fullDays = (int)$periodStart->diff($start)->days;
-					if($fullDays < 1) throw new InvalidArgumentException('Invalid period for automatic starting amount.');
-					//261019.2037 The numerator is the checkout-to-rs calendar-day count; cap it at the full period so automatic proration never exceeds ra.
-					return round((float)$attr['ra'] * min(max(0, $days), $fullDays) / $fullDays, 2);
+					if(!is_numeric($attr['ra']) || !is_finite((float)$attr['ra']) || (float)$attr['ra'] < 0)
+						throw new InvalidArgumentException('ra must be a nonnegative numeric amount.');
+					if($today > $start) throw new InvalidArgumentException('Invalid period for automatic starting amount.');
+					//261209.0849 Work in the existing two-decimal payment precision to avoid rounding an exact whole-unit fraction up by mistake.
+					$regularCents = round((float)$attr['ra'] * 100);
+					$complete = 0;
+					$periodEnd = $start;
+					while($periodEnd > $today) {
+						//261209.0849 Always subtract from the original rs anchor, not a previously clamped month end.
+						$interval = new DateInterval('P'.(($complete + 1) * $rp).$unit);
+						if($unit === 'M' || $unit === 'Y') {
+							$anchor = $start->modify('first day of this month')->sub($interval);
+							$periodStart = $anchor->setDate((int)$anchor->format('Y'), (int)$anchor->format('m'), min((int)$start->format('j'), (int)$anchor->format('t')));
+						} else $periodStart = $start->sub($interval);
+						if($periodStart >= $periodEnd) throw new InvalidArgumentException('Invalid period for automatic starting amount.');
+						if($periodStart < $today) {
+							$fullDays = (int)$periodStart->diff($periodEnd)->days;
+							$partialDays = (int)$today->diff($periodEnd)->days;
+							if($fullDays < 1) throw new InvalidArgumentException('Invalid period for automatic starting amount.');
+							//261209.0849 Round up only the incomplete term; never charge more for it than one complete term.
+							$partialCents = min($regularCents, 100 * ceil($regularCents * $partialDays / (100 * $fullDays)));
+							return ($complete * $regularCents + $partialCents) / 100;
+						}
+						$complete++;
+						$periodEnd = $periodStart;
+					}
+					return $complete * $regularCents / 100;
 				}
 
 				/**
