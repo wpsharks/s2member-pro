@@ -113,10 +113,12 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 				 * @param array $attr Normalized shortcode payment attributes.
 				 * @param string $gateway The provider shortcode family.
 				 * @param int|null $now Optional timestamp for deterministic QA.
+				 * @param array|null $calendar Optional output for original and resolved calendar offer metadata.
 				 * @return array Resolved `attr` plus an `error` string; unchanged when not configured.
 				 */
-				public static function calendar_payment_terms($attr, $gateway, $now = NULL)
+				public static function calendar_payment_terms($attr, $gateway, $now = NULL, &$calendar = NULL)
 				{
+					$calendar = array(); //261209.1734 Optional purchase metadata, separate from conventional resolved terms.
 					$result = array('attr' => $attr, 'error' => '');
 					if(!is_array($attr))
 						return array('attr' => array(), 'error' => 'Invalid calendar payment attributes.');
@@ -162,7 +164,7 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 							$timezone = new DateTimeZone(sprintf('%s%02d:%02d', $offset < 0 ? '-' : '+', floor($offset_abs), round(($offset_abs - floor($offset_abs)) * 60)));
 						}
 						$today = (new DateTimeImmutable('@'.(int)($now === NULL ? time() : $now)))->setTimezone($timezone)->setTime(0, 0, 0);
-						$regularStart = NULL;
+						$regularStart = $lastDay = NULL;
 						if($rs !== '') {
 							//261018.0627 Date-only rs sets the first regular charge; a same-day rs starts regular payments immediately.
 							//261209.0849 Work with local calendar dates in UTC for arithmetic; a DST transition at midnight must not change the day count.
@@ -200,6 +202,13 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 					} catch(Exception $error) {
 						return array('attr' => $result['attr'], 'error' => $error->getMessage());
 					}
+					//261209.1734 Preserve the original instructions and the resolved pre-coupon offer; never use this metadata to recalculate a fulfilled purchase.
+					$calendar = array('s2cal_rs' => $rs, 's2cal_sa' => $sa, 's2cal_re' => $re,
+						's2cal_start' => $regularStart ? $regularStart->format('Y-m-d') : '',
+						's2cal_end' => $lastDay ? $lastDay->format('Y-m-d') : '',
+						's2cal_quote_date' => $today->format('Y-m-d'), 's2cal_timezone' => $timezone->getName());
+					foreach(array('ta', 'tp', 'tt', 'ra', 'rp', 'rt') as $key)
+						if(isset($attr[$key])) $calendar['s2cal_'.$key] = (string)$attr[$key];
 					return array('attr' => $attr, 'error' => '');
 				}
 
@@ -352,8 +361,8 @@ if (!class_exists ("c_ws_plugin__s2member_pro_utilities"))
 						if(isset($attr[$key]) && (!is_scalar($attr[$key]) || trim((string)$attr[$key]) !== '')) $has_dates = TRUE;
 					//261018.0640 Never introduce extra shortcode keys into ordinary signed checkout terms.
 					if(!$has_dates) { unset($attr['rs'], $attr['sa'], $attr['re']); return; }
-					$resolved = self::calendar_payment_terms($attr, $gateway);
-					$attr = $resolved['attr'];
+					$resolved = self::calendar_payment_terms($attr, $gateway, NULL, $calendar);
+					$attr = array_merge($resolved['attr'], $calendar); //261209.1734 Included in the authenticated checkout definition only for calendar offers.
 					unset($attr['rs'], $attr['sa'], $attr['re']);
 					if($resolved['error'] !== '') $attr['calendar_payment_error'] = $resolved['error'];
 				}

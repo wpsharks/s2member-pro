@@ -1072,7 +1072,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			if(!empty($post_vars['attr']['tp']))
 			{
 				//261205.1746 Months and years are calendar periods; days and weeks retain their exact relative duration.
-				if(in_array($post_vars['attr']['tt'], array('M','Y'), TRUE))
+				if(!empty($post_vars['attr']['s2cal_start']) || in_array($post_vars['attr']['tt'], array('M','Y'), TRUE))
 				{
 					if((int)$trial_end <= 0)
 						throw new \UnexpectedValueException('Missing Stripe calendar trial end.');
@@ -1133,16 +1133,51 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 		}
 
 		/**
+		 * Resolve a signed rs quote to an absolute timestamp on the requested site and UTC date.
+		 * @since 261209.1734
+		 */
+		public static function calendar_rs_trial_end($attr, $now = NULL)
+		{
+			$now = $now === NULL ? time() : (int)$now;
+			$zone = new \DateTimeZone($attr['s2cal_timezone']);
+			$local_now = (new \DateTimeImmutable('@'.$now))->setTimezone($zone);
+			//261209.1734 Do not silently sell a stale calendar quote with the old price or duration.
+			if($local_now->format('Y-m-d') !== $attr['s2cal_quote_date'])
+				throw new \UnexpectedValueException('This calendar checkout has expired. Please refresh the page and try again.');
+			$date = (string)$attr['s2cal_start'];
+			$local_day = new \DateTimeImmutable($date.' 00:00:00', $zone);
+			$utc_day = new \DateTimeImmutable($date.' 00:00:00', new \DateTimeZone('UTC'));
+			if($local_day->format('Y-m-d') !== $date || $utc_day->format('Y-m-d') !== $date)
+				throw new \UnexpectedValueException('Invalid Stripe calendar start date.');
+			if(empty($attr['tp']))
+			{
+				if($date !== $local_now->format('Y-m-d')) throw new \UnexpectedValueException('Invalid Stripe calendar start date.');
+				return 0;
+			}
+			//261209.1734 Use the first instant shared by the site's requested day and Stripe's UTC billing day.
+			$end = max($local_day->getTimestamp(), $utc_day->getTimestamp());
+			if($end <= $now || $end - $now > 730 * 86400 || $end >= min($local_day->modify('+1 day')->getTimestamp(), $utc_day->modify('+1 day')->getTimestamp()))
+				throw new \UnexpectedValueException('The Stripe calendar start date is outside the supported trial period.');
+			return $end;
+		}
+
+		/**
 		 * Save the absolute trial end before the first create request. A retry of the same generation must reuse it.
 		 * The compare-and-swap operation preserves the first value even across concurrent or lost-response retries.
 		 * @since 261205.1746
 		 */
 		public static function checkout_calendar_trial_end($checkout_id, $generation, $attr)
 		{
-			if(empty($attr['tp']) || !in_array($attr['tt'], array('M','Y'), TRUE))
+			$calendar_rs = !empty($attr['s2cal_start']) && (!empty($attr['tp']) || empty($attr['s2cal_tp']));
+			if(!$calendar_rs && (empty($attr['tp']) || !in_array($attr['tt'], array('M','Y'), TRUE)))
 				return 0;
 			$key = 'stripe_calendar_trial_end_'.(int)$generation;
-			$proposed_end = self::calendar_trial_end(time(), $attr['tp'], $attr['tt']);
+			//261209.1734 A lost-response retry must reuse the first request's timestamp even after the quote date changes.
+			$state = $calendar_rs ? c_ws_plugin__s2member_gateway_checkouts::load_state_uncached($checkout_id) : FALSE;
+			if($calendar_rs && isset($state['context'][$key])) $proposed_end = (int)$state['context'][$key];
+			else if($calendar_rs) $proposed_end = self::calendar_rs_trial_end($attr);
+			else $proposed_end = self::calendar_trial_end(time(), $attr['tp'], $attr['tt']);
+			if($calendar_rs && !$proposed_end) return 0;
 			$end = (int)c_ws_plugin__s2member_gateway_checkouts::remember_generation_context($checkout_id, 'stripe', 'stripe_subscription_generation', $generation, $key, $proposed_end);
 			if($end <= time())
 				throw new \UnexpectedValueException('The Stripe calendar trial checkout has expired.');

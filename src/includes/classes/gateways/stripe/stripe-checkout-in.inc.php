@@ -221,6 +221,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 								'recurring_times' => (string)$post_vars['attr']['rrt'],
 								'coupon'          => (string)@$cp_attr['_full_coupon_code'],
 							);
+							$gateway_checkout_terms = array_merge($gateway_checkout_terms, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Bind the resolved date to the authenticated checkout identity.
 							if(!($gateway_checkout_state = c_ws_plugin__s2member_pro_stripe_utilities::prepare_gateway_checkout($post_vars, $gateway_checkout_operation, $gateway_checkout_terms, get_current_user_id())))
 								$global_response = array('response' => _x('Unable to initialize this payment securely. Please reload the checkout page and try again.', 's2member-front', 's2member'), 'error' => TRUE);
 							else
@@ -430,6 +431,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 								if(empty($new__subscr_id)) $new__subscr_id = strtoupper('free-'.uniqid());
 
 								$ipn['txn_type']   = 'subscr_signup';
+								$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 								$ipn['subscr_cid'] = $new__subscr_cid;
 								$ipn['subscr_id']  = $new__subscr_id;
 								$ipn['custom']     = $post_vars['attr']['custom'];
@@ -738,6 +740,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 								if(empty($new__subscr_id)) $new__subscr_id = strtoupper('free-'.uniqid());
 
 								$ipn['txn_type']   = 'subscr_signup';
+								$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 								$ipn['subscr_cid'] = $new__subscr_cid;
 								$ipn['subscr_id']  = $new__subscr_id;
 								$ipn['custom']     = $post_vars['attr']['custom'];
@@ -1073,6 +1076,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 								if(empty($new__txn_id)) $new__txn_id = strtoupper('free-'.uniqid());
 
 								$ipn['txn_type'] = 'web_accept';
+								$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 								$ipn['txn_cid']  = $new__txn_cid;
 								$ipn['txn_id']   = $new__txn_id;
 								$ipn['custom']   = $post_vars['attr']['custom'];
@@ -1194,6 +1198,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 								if(empty($new__txn_id)) $new__txn_id = strtoupper('free-'.uniqid());
 
 								$ipn['txn_type'] = 'web_accept';
+								$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 								$ipn['txn_cid']  = $new__txn_cid;
 								$ipn['txn_id']   = $new__txn_id;
 								$ipn['custom']   = $post_vars['attr']['custom'];

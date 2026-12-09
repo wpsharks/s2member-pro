@@ -808,6 +808,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_paypal_utilities'))
 				'recurring_times' => (string)$post_vars['attr']['rrt'],
 				'coupon'          => (string)@$cp_attr['_full_coupon_code'],
 			);
+			$gateway_checkout_terms = array_merge($gateway_checkout_terms, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Bind calendar details to the same purchase.
 			if(!($gateway_checkout_state = self::paypal_checkout_prepare_gateway_checkout($post_vars, $gateway_checkout_operation, $gateway_checkout_terms, get_current_user_id())))
 				return new WP_Error('pro_checkout_gateway_checkout_failed', _x('Unable to initialize this payment securely. Please reload the checkout page and try again.', 's2member-front', 's2member'));
 
@@ -860,6 +861,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_paypal_utilities'))
 				'item_number'       => (string)$post_vars['attr']['level_ccaps_eotper'],
 			);
 
+			$notify_paypal = array_merge($notify_paypal, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 The prepared state supplies signup variables to browser and webhook fulfillment.
 			if($use_recurring_profile)
 			{
 				$notify_paypal['period1'] = $period1;

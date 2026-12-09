@@ -302,6 +302,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																		if /* Simulated PayPal IPN. */(!($ipn = array()))
 																			{
 																				$ipn["txn_type"] = "subscr_signup";
+																				$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 																				$ipn["subscr_id"] = $new__subscr_id;
 																				$ipn["custom"] = $post_vars["attr"]["custom"];
 
@@ -437,6 +438,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																if /* Simulated PayPal IPN. */(!($ipn = array()))
 																	{
 																		$ipn["txn_type"] = "subscr_signup";
+																		$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 																		$ipn["subscr_id"] = $new__subscr_id;
 																		$ipn["custom"] = $post_vars["attr"]["custom"];
 
@@ -645,6 +647,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																		if /* Simulated PayPal IPN. */(!($ipn = array()))
 																			{
 																				$ipn["txn_type"] = "web_accept";
+																				$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 																				$ipn["txn_id"] = $new__subscr_id;
 																				$ipn["custom"] = $post_vars["attr"]["custom"];
 
@@ -774,6 +777,7 @@ if(!class_exists("c_ws_plugin__s2member_pro_paypal_checkout_in"))
 																if /* Simulated PayPal IPN. */(!($ipn = array()))
 																	{
 																		$ipn["txn_type"] = "web_accept";
+																		$ipn = array_merge($ipn, c_ws_plugin__s2member_paypal_utilities::calendar_checkout_metadata($post_vars['attr'])); //261209.1734 Save the authenticated calendar offer with the purchase.
 																		$ipn["txn_id"] = $new__subscr_id;
 																		$ipn["custom"] = $post_vars["attr"]["custom"];
 
