@@ -126,6 +126,7 @@ if(!function_exists('ws_plugin__s2member_pro_default_options'))
 			'pro_paypal_checkout_rdp'                 => '0', 'pro_paypal_return_template_header' => '',
 
 			'pro_stripe_api_publishable_key'          => '', 'pro_stripe_api_secret_key' => '', 'pro_stripe_sandbox' => '0',
+			'pro_stripe_webhook_auto_sync'            => '1',
 			'pro_stripe_api_statement_description'    => '', // Use a specific statement descrption that is unique to this WP installation?
 			'pro_stripe_api_image'                    => '', // Defaults to an empty string; i.e., uses what is provided on the Stripe side of their config.
 			'pro_stripe_api_accept_bitcoin'           => '0', // Enable Bitcoin support in this instance of s2Member + Stripe?

@@ -60,6 +60,230 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_utilities'))
 			\S2MemberPro\Stripe\Stripe::setAppInfo('WordPress s2Member Pro', WS_PLUGIN__S2MEMBER_PRO_VERSION, "https://s2member.com");
 		}
 
+		/** One canonical event list, including Stripe's explicit-selection requirement if applicable. */
+		public static function stripe_webhook_event_names($explicit_only = FALSE)
+		{
+			//261213.0120 Mark new Selection required events TRUE; none of the current ten require explicit selection.
+			$events = array('invoice.payment_succeeded' => FALSE, 'invoice.paid' => FALSE, 'invoice.payment_failed' => FALSE,
+			                'invoice.payment_action_required' => FALSE, 'setup_intent.setup_failed' => FALSE, 'customer.deleted' => FALSE,
+			                'customer.subscription.updated' => FALSE, 'customer.subscription.deleted' => FALSE,
+			                'charge.refunded' => FALSE, 'charge.dispute.created' => FALSE);
+			return array_keys($explicit_only ? array_filter($events) : $events);
+		}
+
+		/** Stripe wildcard subscriptions do not necessarily generate events marked Selection required. */
+		public static function stripe_webhook_event_plan($required, $explicit, $existing)
+		{
+			$events = c_ws_plugin__s2member_utils_webhooks::event_union($required, $existing);
+			if($events === FALSE)
+				return array('reason' => 'invalid_events');
+			if(in_array('*', $existing, TRUE) && ($missing = array_values(array_diff($explicit, $existing))))
+				//261213.0120 Do not replace a wildcard with a narrower list or assume Stripe accepts mixing it with names.
+				return array('reason' => 'explicit_events_required', 'missing_explicit' => $missing);
+			return array('events' => $events);
+		}
+
+		/** Stripe webhook configuration uses the saved credentials, never submitted unsaved values. */
+		public static function stripe_webhook_configured()
+		{
+			$o = $GLOBALS['WS_PLUGIN__']['s2member']['o'];
+			return !empty($o['pro_gateways_enabled']) && in_array('stripe', (array)$o['pro_gateways_enabled'], TRUE)
+			       && !empty($o['pro_stripe_api_secret_key']) && !empty($o['pro_stripe_api_publishable_key']);
+		}
+
+		/** Account/site identity is independent of the event requirements, including their explicit-selection flags. */
+		protected static function stripe_webhook_context()
+		{
+			$o = $GLOBALS['WS_PLUGIN__']['s2member']['o'];
+			$url = home_url('/?s2member_pro_stripe_notify=1');
+			$secret = (string)$o['pro_stripe_api_secret_key'];
+			$publishable = (string)$o['pro_stripe_api_publishable_key'];
+			$mode = preg_match('/^(sk|rk)_test_/', $secret) ? 'test' : 'live';
+			$identity = c_ws_plugin__s2member_utils_webhooks::fingerprint(array(), array($url, $secret, $publishable, $mode));
+			$fingerprint = c_ws_plugin__s2member_utils_webhooks::fingerprint(self::stripe_webhook_event_names(), array($identity, self::stripe_webhook_event_names(TRUE)));
+			return compact('url', 'secret', 'publishable', 'mode', 'identity', 'fingerprint');
+		}
+
+		/** Synchronize an explicitly selected or previously verified endpoint; discover only when necessary. */
+		public static function stripe_webhook_sync($manual = FALSE, $selected_id = '', $discover = FALSE)
+		{
+			if(!self::stripe_webhook_configured())
+				return array('ok' => FALSE, 'reason' => 'missing_credentials');
+			$c = self::stripe_webhook_context();
+			$scope = 'stripe_'.$c['mode'];
+			return c_ws_plugin__s2member_utils_webhooks::sync($scope, $c['fingerprint'], function() use ($c, $scope, $manual, $selected_id, $discover)
+			{
+				if(!preg_match('/^(sk|rk)_'.$c['mode'].'_/', $c['secret']) || strpos($c['publishable'], 'pk_'.$c['mode'].'_') !== 0)
+					return array('reason' => 'credential_mode_mismatch');
+				$state = c_ws_plugin__s2member_utils_webhooks::state($scope);
+				if(!isset($state['identity']) || $state['identity'] !== $c['identity'])
+					$state = array();
+				$bound = !empty($state['bound_id']) ? $state['bound_id'] : '';
+				if($selected_id !== '')
+				{
+					//261213.0120 A selection must originate from a discovery for the same saved credentials and URL.
+					if(!$manual || $discover || !is_string($selected_id) || !preg_match('/^we_[A-Za-z0-9_]+$/D', $selected_id)
+					   || empty($state['candidates'][$selected_id]))
+						return array('reason' => 'invalid_selection');
+					$bound = $selected_id;
+				}
+				return self::stripe_webhook_reconcile($c['url'], $c['mode'] === 'live', $manual, $c['fingerprint'], $bound, $discover, $selected_id !== '');
+			}, $manual, $c['identity']);
+		}
+
+		/** Return only non-secret endpoint metadata for the status and selection UI. */
+		protected static function stripe_webhook_candidate($endpoint, $url, $live)
+		{
+			if(!isset($endpoint->id, $endpoint->url, $endpoint->livemode, $endpoint->status, $endpoint->enabled_events)
+			   || !is_string($endpoint->id) || !preg_match('/^we_[A-Za-z0-9_]+$/D', $endpoint->id)
+			   || $endpoint->url !== $url || $endpoint->livemode !== $live || !empty($endpoint->application)
+			   || !in_array($endpoint->status, array('enabled', 'disabled'), TRUE))
+				return FALSE;
+			$events = $endpoint->enabled_events;
+			$required = self::stripe_webhook_event_names();
+			if(c_ws_plugin__s2member_utils_webhooks::event_union($required, $events) === FALSE)
+				return FALSE;
+			$covered = in_array('*', $events, TRUE) ? array_diff(self::stripe_webhook_event_names(TRUE), $events) : array_diff($required, $events);
+			return array('api_version' => isset($endpoint->api_version) && is_string($endpoint->api_version) ? $endpoint->api_version : '',
+			             'status' => $endpoint->status, 'required_count' => count($required) - count($covered));
+		}
+
+		/** Find exact URL matches across all pages, including disabled endpoints; never guess among duplicates. */
+		protected static function stripe_webhook_discover($url, $live)
+		{
+			$matches = array();
+			$params = array('limit' => 100);
+			for($page = 0; $page < 10; $page++)
+			{
+				$list = \S2MemberPro\Stripe\WebhookEndpoint::all($params);
+				if(!isset($list->data, $list->has_more) || !is_array($list->data))
+					return array('reason' => 'discovery_failed');
+				foreach($list->data as $endpoint)
+					if(isset($endpoint->url) && $endpoint->url === $url)
+					{
+						$candidate = self::stripe_webhook_candidate($endpoint, $url, $live);
+						if($candidate === FALSE)
+							return array('reason' => 'endpoint_mismatch_or_disabled');
+						$matches[$endpoint->id] = $candidate;
+					}
+				if(!$list->has_more)
+					return array('candidates' => $matches);
+				$data = $list->data;
+				$last = end($data);
+				if(!isset($last->id) || (isset($params['starting_after']) && $params['starting_after'] === $last->id))
+					return array('reason' => 'discovery_failed');
+				$params['starting_after'] = $last->id;
+			}
+			return array('reason' => 'discovery_incomplete');
+		}
+
+		/** Re-read the chosen endpoint before any mutation; creation is always explicit. */
+		protected static function stripe_webhook_reconcile($url, $live, $allow_create, $fingerprint, $bound, $discover, $selected)
+		{
+			self::init_stripe_sdk();
+			$required = self::stripe_webhook_event_names();
+			$explicit = self::stripe_webhook_event_names(TRUE);
+			$op = 'verified';
+			$id = $bound;
+			//261213.0120 Automatic maintenance of a known ID avoids enumeration. Manual discovery is read-only.
+			if($discover || !$id || ($allow_create && !$selected))
+			{
+				$found = self::stripe_webhook_discover($url, $live);
+				if(!isset($found['candidates']))
+					return $found;
+				$matches = $found['candidates'];
+				if($discover)
+				{
+					//261213.0120 Discovery must not turn a healthy, already maintained endpoint into a failure notice.
+					if($id && isset($matches[$id]) && $matches[$id]['status'] === 'enabled' && $matches[$id]['required_count'] === count($required))
+						return array('ok' => TRUE, 'id' => $id, 'op' => 'verified', 'api_version' => $matches[$id]['api_version'], 'candidates' => $matches);
+					return array('reason' => $matches ? 'selection_required' : 'missing_endpoint', 'candidates' => $matches);
+				}
+				if($id && !isset($matches[$id]) && $matches)
+					return array('reason' => 'selection_required', 'candidates' => $matches);
+				if(!$id && count($matches) > 1)
+					return array('reason' => 'ambiguous_endpoint', 'candidates' => $matches);
+				if(!$matches)
+				{
+					if(!$allow_create)
+						return array('reason' => 'missing_endpoint', 'candidates' => array());
+					if(stripos($url, 'https://') !== 0)
+						return array('reason' => 'https_required');
+					if(apply_filters('ws_plugin__s2member_pro_stripe_webhook_signing_secrets', '') !== '')
+						return array('reason' => 'external_signing_secret');
+					$endpoint = \S2MemberPro\Stripe\WebhookEndpoint::create(array('url' => $url, 'enabled_events' => $required,
+					    'connect' => FALSE, 'api_version' => \S2MemberPro\Stripe\Stripe::getApiVersion(), 'description' => 's2Member Pro'),
+					    array('idempotency_key' => 's2member-webhook-'.$fingerprint));
+					$id = isset($endpoint->id) ? $endpoint->id : '';
+					$op = 'created';
+				}
+				else if(!$id)
+				{
+					reset($matches);
+					$id = key($matches);
+				}
+			}
+			if(!is_string($id) || !preg_match('/^we_[A-Za-z0-9_]+$/D', $id))
+				return array('reason' => 'invalid_endpoint');
+			$endpoint = \S2MemberPro\Stripe\WebhookEndpoint::retrieve($id);
+			$candidate = self::stripe_webhook_candidate($endpoint, $url, $live);
+			if($candidate === FALSE || $endpoint->id !== $id || $candidate['status'] !== 'enabled')
+				return array('reason' => 'endpoint_mismatch_or_disabled');
+			$existing = $endpoint->enabled_events;
+			$plan = self::stripe_webhook_event_plan($required, $explicit, $existing);
+			if(!isset($plan['events']))
+				return $plan;
+			$events = $plan['events'];
+			if($events !== $existing)
+			{
+				\S2MemberPro\Stripe\WebhookEndpoint::update($id, array('enabled_events' => $events));
+				$endpoint = \S2MemberPro\Stripe\WebhookEndpoint::retrieve($id);
+				$candidate = self::stripe_webhook_candidate($endpoint, $url, $live);
+				if($candidate === FALSE || $endpoint->id !== $id || $candidate['status'] !== 'enabled'
+				   || array_diff($events, $endpoint->enabled_events)
+				   || $candidate['required_count'] !== count($required))
+					return array('reason' => 'verification_failed');
+				if($op !== 'created')
+					$op = 'updated';
+			}
+			return array('ok' => TRUE, 'id' => $id, 'op' => $op, 'api_version' => $candidate['api_version']);
+		}
+
+		/** Cheap local check on eligible admin visits; provider requests are rate-limited by state. */
+		public static function stripe_webhook_maybe_sync()
+		{
+			if(c_ws_plugin__s2member_utils_webhooks::admin_request() && !empty($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_webhook_auto_sync']))
+				self::stripe_webhook_sync();
+		}
+
+		/** Handle the separate, nonce-protected manual POST without saving unsaved options. */
+		public static function stripe_webhook_manual_sync()
+		{
+			if(!current_user_can('manage_options') || !current_user_can('create_users') || is_network_admin() || (is_multisite() && !is_super_admin())
+			   || empty($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST')
+				wp_die('Access denied.');
+			check_admin_referer('s2member-stripe-webhook-sync');
+			//261213.0120 Keep all operations on the separate nonce-protected POST form.
+			$action = isset($_POST['s2member-stripe-webhook-operation']) && is_string($_POST['s2member-stripe-webhook-operation']) ? $_POST['s2member-stripe-webhook-operation'] : 'sync';
+			$id = isset($_POST['s2member-stripe-webhook-id']) && is_string($_POST['s2member-stripe-webhook-id']) ? wp_unslash($_POST['s2member-stripe-webhook-id']) : '';
+			if(!in_array($action, array('sync', 'discover', 'select'), TRUE) || ($action === 'select' && $id === ''))
+				wp_die('Invalid webhook selection.');
+			$result = self::stripe_webhook_sync(TRUE, $action === 'select' ? $id : '', $action === 'discover');
+			$url = admin_url('admin.php?page=ws-plugin--s2member-pro-stripe-ops&s2member-open-panel=stripe-webhook');
+			wp_safe_redirect(add_query_arg('s2member-webhook-result', !empty($result['candidates']) && $action === 'discover' ? 'select' : (!empty($result['ok']) ? 'success' : (!empty($result['candidates']) ? 'select' : 'failed')), $url).'#ws-plugin--s2member-pro-stripe-webhook');
+			exit;
+		}
+
+		/** Read saved status for the currently configured Stripe environment. */
+		public static function stripe_webhook_sync_state()
+		{
+			if(!self::stripe_webhook_configured())
+				return array();
+			$c = self::stripe_webhook_context();
+			$state = c_ws_plugin__s2member_utils_webhooks::state('stripe_'.$c['mode']);
+			return !empty($state['fingerprint']) && $state['fingerprint'] === $c['fingerprint'] ? $state : array();
+		}
+
 		/**
 		 * Forward a server-created Stripe purchase notification and return its body.
 		 *

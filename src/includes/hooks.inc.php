@@ -54,8 +54,9 @@ add_action('ws_plugin__s2member_shortcode_template_unapproved', 'c_ws_plugin__s2
 add_action('admin_init', 'c_ws_plugin__s2member_pro_admin_notices::dismiss_shortcode_template_notice');
 add_action('admin_notices', 'c_ws_plugin__s2member_pro_admin_notices::shortcode_template_notice', 11);
 
-//261207.1718 Ask configured Stripe sites to review the revised webhook event list.
-add_action('admin_init', 'c_ws_plugin__s2member_pro_admin_notices::dismiss_stripe_webhook_update_notice');
+//261213.0015 Replace generic review reminders with verified reconciliation status.
+add_action('admin_init', 'c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_maybe_sync', 31);
+add_action('admin_post_s2member_stripe_webhook_sync', 'c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_manual_sync');
 add_action('admin_notices', 'c_ws_plugin__s2member_pro_admin_notices::stripe_webhook_update_notice', 11);
 
 add_action('widgets_init', 'c_ws_plugin__s2member_pro_widgets::login_widget_register');

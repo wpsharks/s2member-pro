@@ -63,6 +63,12 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 
 			do_action("ws_plugin__s2member_during_stripe_ops_page_before_left_sections_form", get_defined_vars());
 
+			//261213.0015 Keep the webhook action separate from the unsaved options form.
+			echo '<form method="post" id="s2member-stripe-webhook-sync-form" action="'.esc_url(admin_url('admin-post.php')).'">';
+			echo '<input type="hidden" name="action" value="s2member_stripe_webhook_sync" />';
+			wp_nonce_field('s2member-stripe-webhook-sync');
+			echo '</form>';
+
 			echo '<form method="post" name="ws_plugin__s2member_pro_options_form" id="ws-plugin--s2member-pro-options-form" autocomplete="off">'."\n";
 			echo '<input type="hidden" name="ws_plugin__s2member_options_save" id="ws-plugin--s2member-options-save" value="'.esc_attr(wp_create_nonce('ws-plugin--s2member-options-save')).'" />'."\n";
 
@@ -251,9 +257,37 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 			echo '<h3>Stripe Webhook/IPN Integration (required)</h3>'."\n";
 			echo '<p>Log into your Stripe Merchant account and navigate to this section:<br /><strong>Workbench → Webhooks</strong></p>'."\n";
 			echo '<p>Your Stripe Webhook URL is:<br /><code>'.esc_html(home_url('/?s2member_pro_stripe_notify=1')).'</code></p>'."\n";
-			//261206.2259 Include all events handled by the current integration, including paid coverage, finite-payment authentication and failed SetupIntent cleanup.
-			echo '<p><em>Required Events:</em> If you do not select <strong>All events</strong>, include all of the following:<br /><code>invoice.payment_succeeded</code> <code>invoice.paid</code> <code>invoice.payment_failed</code> <code>invoice.payment_action_required</code> <code>setup_intent.setup_failed</code> <code>customer.deleted</code> <code>customer.subscription.updated</code> <code>customer.subscription.deleted</code> <code>charge.refunded</code> <code>charge.dispute.created</code></p>'."\n";
-			echo '<p>If you already use a selective webhook event configuration, please review it in Stripe and add any missing events.</p>'."\n";
+			//261213.0015 Use one event list for the UI and provider reconciliation.
+			echo '<p><em>Required Events:</em> Select all of the following events (or <strong>All events</strong>, subject to any explicitly required events):<br /><code>'.implode('</code> <code>', array_map('esc_html', c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_event_names())).'</code></p>'."\n";
+			$webhook_state = c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_sync_state();
+			if(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_configured())
+			{
+				if(!empty($_GET['s2member-webhook-result']) && $_GET['s2member-webhook-result'] === 'failed')
+					echo '<p class="notice notice-error" style="padding:8px;">The manual webhook check did not complete successfully. Review the status below or try again.</p>';
+				echo '<p><strong>Webhook status:</strong> '.(!empty($webhook_state['ok']) ? 'Last check successful ('.esc_html($webhook_state['id']).')' : (!empty($webhook_state['reason']) ? 'Needs attention ('.esc_html(c_ws_plugin__s2member_utils_webhooks::reason($webhook_state['reason'])).')' : 'Not yet verified')).'</p>';
+				//261213.0120 Show the verified binding and let the administrator resolve duplicate matching endpoints.
+				if(!empty($webhook_state['bound_id']))
+				{
+					echo '<p><strong>Maintained webhook:</strong> <code>'.esc_html($webhook_state['bound_id']).'</code><br />';
+					echo '<strong>Last verified webhook API version:</strong> '.(!empty($webhook_state['api_version']) ? '<code>'.esc_html($webhook_state['api_version']).'</code>' : 'Account default or not specified by Stripe').'</p>';
+				}
+				if(!empty($webhook_state['missing_explicit']))
+					echo '<p>Stripe requires explicit selection of: <code>'.implode('</code> <code>', array_map('esc_html', $webhook_state['missing_explicit'])).'</code>. The existing All events subscription has not been changed. Review your event selection in Stripe and then check again.</p>';
+				if(!empty($webhook_state['candidates']))
+				{
+					echo '<p>Choose the matching webhook s2Member should maintain. Other endpoints will not be changed. Disabled endpoints must be enabled in Stripe before they can be selected.</p>';
+					echo '<p><label for="s2member-stripe-webhook-id">Matching webhooks:</label><br /><select id="s2member-stripe-webhook-id" name="s2member-stripe-webhook-id" required="required" form="s2member-stripe-webhook-sync-form"><option value="">Select a webhook</option>';
+					foreach($webhook_state['candidates'] as $webhook_id => $candidate)
+						echo '<option value="'.esc_attr($webhook_id).'"'.disabled($candidate['status'] !== 'enabled', TRUE, FALSE).'>'.esc_html($webhook_id.' — '.($candidate['api_version'] !== '' ? $candidate['api_version'] : 'Account default or unspecified').' — '.$candidate['status'].' — '.$candidate['required_count'].'/'.count(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_event_names()).' required events').'</option>';
+					echo '</select> <button type="submit" class="button button-primary" name="s2member-stripe-webhook-operation" value="select" form="s2member-stripe-webhook-sync-form">Maintain Selected Webhook</button></p>';
+				}
+				echo '<p><button type="submit" class="button button-primary" name="s2member-stripe-webhook-operation" value="sync" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Create/Update Webhook Automatically</button> <button type="submit" class="button" name="s2member-stripe-webhook-operation" value="discover" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Find Matching Webhooks</button><br /><em>Uses saved Stripe credentials. Existing event selections and API versions are preserved.</em></p>';
+			}
+			else
+				echo '<p>Save your Stripe credentials before creating or updating the webhook automatically.</p>';
+			echo '<input type="hidden" name="ws_plugin__s2member_pro_stripe_webhook_auto_sync" value="0" />';
+			echo '<p><label><input type="checkbox" name="ws_plugin__s2member_pro_stripe_webhook_auto_sync" value="1"'.checked(!empty($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_webhook_auto_sync']), TRUE, FALSE).' /> Automatically maintain required webhook events</label></p>';
+			echo '<p>Automatic maintenance adds missing events to the matching existing endpoint when requirements change and periodically checks its configuration. New endpoints are created only using the button above. You can also configure the endpoint manually in Stripe.</p>';
 			echo '<div class="info" style="margin-bottom:0;">'."\n";
 			echo '<p>If you are currently in Test/Sandbox mode (i.e., you gave s2Member Test API Credentials); please choose the <code>Test</code> option when entering the Webhook URL in your Stripe Dashboard. Otherwise, under normal circumstances you will want to choose <code>Live</code>.</p>'."\n";
 			echo '</div>'."\n";
