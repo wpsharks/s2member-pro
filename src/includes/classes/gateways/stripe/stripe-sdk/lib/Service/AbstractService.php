@@ -2,60 +2,28 @@
 
 namespace S2MemberPro\Stripe\Service;
 
-/**
- * Abstract base class for all services.
- */
 abstract class AbstractService
 {
-    /**
-     * @var \S2MemberPro\Stripe\StripeClientInterface
-     */
     protected $client;
 
-    /**
-     * @var \S2MemberPro\Stripe\StripeStreamingClientInterface
-     */
     protected $streamingClient;
 
-    /**
-     * Initializes a new instance of the {@link AbstractService} class.
-     *
-     * @param \S2MemberPro\Stripe\StripeClientInterface $client
-     */
     public function __construct($client)
     {
         $this->client = $client;
         $this->streamingClient = $client;
     }
 
-    /**
-     * Gets the client used by this service to send requests.
-     *
-     * @return \S2MemberPro\Stripe\StripeClientInterface
-     */
     public function getClient()
     {
         return $this->client;
     }
 
-    /**
-     * Gets the client used by this service to send requests.
-     *
-     * @return \S2MemberPro\Stripe\StripeStreamingClientInterface
-     */
     public function getStreamingClient()
     {
         return $this->streamingClient;
     }
 
-    /**
-     * Translate null values to empty strings. For service methods,
-     * we interpret null as a request to unset the field, which
-     * corresponds to sending an empty string for the field to the
-     * API.
-     *
-     * @param null|array $params
-     */
     private static function formatParams($params)
     {
         if (null === $params) {

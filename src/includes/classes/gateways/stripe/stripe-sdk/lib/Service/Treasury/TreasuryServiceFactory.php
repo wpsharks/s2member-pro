@@ -4,25 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Treasury;
 
-/**
- * Service factory class for API resources in the Treasury namespace.
- *
- * @property CreditReversalService $creditReversals
- * @property DebitReversalService $debitReversals
- * @property FinancialAccountService $financialAccounts
- * @property InboundTransferService $inboundTransfers
- * @property OutboundPaymentService $outboundPayments
- * @property OutboundTransferService $outboundTransfers
- * @property ReceivedCreditService $receivedCredits
- * @property ReceivedDebitService $receivedDebits
- * @property TransactionEntryService $transactionEntries
- * @property TransactionService $transactions
- */
 class TreasuryServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'creditReversals' => CreditReversalService::class,
         'debitReversals' => DebitReversalService::class,

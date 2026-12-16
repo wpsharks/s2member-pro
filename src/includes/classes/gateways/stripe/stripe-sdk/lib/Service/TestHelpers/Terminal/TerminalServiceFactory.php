@@ -4,16 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\TestHelpers\Terminal;
 
-/**
- * Service factory class for API resources in the Terminal namespace.
- *
- * @property ReaderService $readers
- */
 class TerminalServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'readers' => ReaderService::class,
     ];

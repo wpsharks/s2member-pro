@@ -4,22 +4,6 @@
 
 namespace S2MemberPro\Stripe\Radar;
 
-/**
- * Value lists allow you to group values together which can then be referenced in rules.
- *
- * Related guide: <a href="https://docs.stripe.com/radar/lists#managing-list-items">Default Stripe lists</a>
- *
- * @property string $id Unique identifier for the object.
- * @property string $object String representing the object's type. Objects of the same type share the same value.
- * @property string $alias The name of the value list for use in rules.
- * @property int $created Time at which the object was created. Measured in seconds since the Unix epoch.
- * @property string $created_by The name or email address of the user who created this value list.
- * @property string $item_type The type of items in the value list. One of <code>card_fingerprint</code>, <code>card_bin</code>, <code>email</code>, <code>ip_address</code>, <code>country</code>, <code>string</code>, <code>case_sensitive_string</code>, <code>customer_id</code>, <code>sepa_debit_fingerprint</code>, or <code>us_bank_account_fingerprint</code>.
- * @property \S2MemberPro\Stripe\Collection<ValueListItem> $list_items List of items contained within this value list.
- * @property bool $livemode Has the value <code>true</code> if the object exists in live mode or the value <code>false</code> if the object exists in test mode.
- * @property \S2MemberPro\Stripe\StripeObject $metadata Set of <a href="https://docs.stripe.com/api/metadata">key-value pairs</a> that you can attach to an object. This can be useful for storing additional information about the object in a structured format.
- * @property string $name The name of the value list.
- */
 class ValueList extends \S2MemberPro\Stripe\ApiResource
 {
     const OBJECT_NAME = 'radar.value_list';
@@ -37,17 +21,6 @@ class ValueList extends \S2MemberPro\Stripe\ApiResource
     const ITEM_TYPE_STRING = 'string';
     const ITEM_TYPE_US_BANK_ACCOUNT_FINGERPRINT = 'us_bank_account_fingerprint';
 
-    /**
-     * Creates a new <code>ValueList</code> object, which can then be referenced in
-     * rules.
-     *
-     * @param null|array{alias: string, expand?: string[], item_type?: string, metadata?: array<string, string>, name: string} $params
-     * @param null|array|string $options
-     *
-     * @return ValueList the created resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function create($params = null, $options = null)
     {
         self::_validateParams($params);
@@ -60,18 +33,6 @@ class ValueList extends \S2MemberPro\Stripe\ApiResource
         return $obj;
     }
 
-    /**
-     * Deletes a <code>ValueList</code> object, also deleting any items contained
-     * within the value list. To be deleted, a value list must not be referenced in any
-     * rules.
-     *
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return ValueList the deleted resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function delete($params = null, $opts = null)
     {
         self::_validateParams($params);
@@ -83,18 +44,6 @@ class ValueList extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * Returns a list of <code>ValueList</code> objects. The objects are sorted in
-     * descending order by creation date, with the most recently created object
-     * appearing first.
-     *
-     * @param null|array{alias?: string, contains?: string, created?: array|int, ending_before?: string, expand?: string[], limit?: int, starting_after?: string} $params
-     * @param null|array|string $opts
-     *
-     * @return \S2MemberPro\Stripe\Collection<ValueList> of ApiResources
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function all($params = null, $opts = null)
     {
         $url = static::classUrl();
@@ -102,16 +51,6 @@ class ValueList extends \S2MemberPro\Stripe\ApiResource
         return static::_requestPage($url, \S2MemberPro\Stripe\Collection::class, $params, $opts);
     }
 
-    /**
-     * Retrieves a <code>ValueList</code> object.
-     *
-     * @param array|string $id the ID of the API resource to retrieve, or an options array containing an `id` key
-     * @param null|array|string $opts
-     *
-     * @return ValueList
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function retrieve($id, $opts = null)
     {
         $opts = \S2MemberPro\Stripe\Util\RequestOptions::parse($opts);
@@ -121,19 +60,6 @@ class ValueList extends \S2MemberPro\Stripe\ApiResource
         return $instance;
     }
 
-    /**
-     * Updates a <code>ValueList</code> object by setting the values of the parameters
-     * passed. Any parameters not provided will be left unchanged. Note that
-     * <code>item_type</code> is immutable.
-     *
-     * @param string $id the ID of the resource to update
-     * @param null|array{alias?: string, expand?: string[], metadata?: array<string, string>, name?: string} $params
-     * @param null|array|string $opts
-     *
-     * @return ValueList the updated resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function update($id, $params = null, $opts = null)
     {
         self::_validateParams($params);

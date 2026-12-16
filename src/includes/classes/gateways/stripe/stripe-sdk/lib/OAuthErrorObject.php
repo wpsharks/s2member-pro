@@ -2,22 +2,8 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * Class OAuthErrorObject.
- *
- * @property string $error
- * @property string $error_description
- */
 class OAuthErrorObject extends StripeObject
 {
-    /**
-     * Refreshes this object using the provided values.
-     *
-     * @param array $values
-     * @param null|array|string|Util\RequestOptions $opts
-     * @param bool $partial defaults to false
-     * @param 'v1'|'v2' $apiMode
-     */
     public function refreshFrom($values, $opts, $partial = false, $apiMode = 'v1')
     {
         // Unlike most other API resources, the API will omit attributes in

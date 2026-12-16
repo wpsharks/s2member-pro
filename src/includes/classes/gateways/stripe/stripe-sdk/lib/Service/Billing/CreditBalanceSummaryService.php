@@ -4,23 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Billing;
 
-/**
- * @phpstan-import-type RequestOptionsArray from \S2MemberPro\Stripe\Util\RequestOptions
- *
- * @psalm-import-type RequestOptionsArray from \S2MemberPro\Stripe\Util\RequestOptions
- */
 class CreditBalanceSummaryService extends \S2MemberPro\Stripe\Service\AbstractService
 {
-    /**
-     * Retrieves the credit balance summary for a customer.
-     *
-     * @param null|array{customer?: string, customer_account?: string, expand?: string[], filter: array{applicability_scope?: array{price_type?: string, prices?: array{id: string}[]}, credit_grant?: string, type: string}} $params
-     * @param null|RequestOptionsArray|\S2MemberPro\Stripe\Util\RequestOptions $opts
-     *
-     * @return \S2MemberPro\Stripe\Billing\CreditBalanceSummary
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function retrieve($params = null, $opts = null)
     {
         return $this->request('get', '/v1/billing/credit_balance_summary', $params, $opts);

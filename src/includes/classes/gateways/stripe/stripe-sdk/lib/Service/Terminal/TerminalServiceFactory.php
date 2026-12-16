@@ -4,20 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Terminal;
 
-/**
- * Service factory class for API resources in the Terminal namespace.
- *
- * @property ConfigurationService $configurations
- * @property ConnectionTokenService $connectionTokens
- * @property LocationService $locations
- * @property OnboardingLinkService $onboardingLinks
- * @property ReaderService $readers
- */
 class TerminalServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'configurations' => ConfigurationService::class,
         'connectionTokens' => ConnectionTokenService::class,

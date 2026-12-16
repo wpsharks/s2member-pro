@@ -4,9 +4,6 @@
 
 namespace S2MemberPro\Stripe\Events;
 
-/**
- * @property \S2MemberPro\Stripe\EventData\V2CoreAccountLinkReturnedEventData $data data associated with the event
- */
 class V2CoreAccountLinkReturnedEvent extends \S2MemberPro\Stripe\V2\Core\Event
 {
     const LOOKUP_TYPE = 'v2.core.account_link.returned';

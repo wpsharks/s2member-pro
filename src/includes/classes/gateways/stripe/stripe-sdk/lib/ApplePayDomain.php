@@ -4,27 +4,10 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * @property string $id Unique identifier for the object.
- * @property string $object String representing the object's type. Objects of the same type share the same value.
- * @property int $created Time at which the object was created. Measured in seconds since the Unix epoch.
- * @property string $domain_name
- * @property bool $livemode Has the value <code>true</code> if the object exists in live mode or the value <code>false</code> if the object exists in test mode.
- */
 class ApplePayDomain extends ApiResource
 {
     const OBJECT_NAME = 'apple_pay_domain';
 
-    /**
-     * Create an apple pay domain.
-     *
-     * @param null|array{domain_name: string, expand?: string[]} $params
-     * @param null|array|string $options
-     *
-     * @return ApplePayDomain the created resource
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public static function create($params = null, $options = null)
     {
         self::_validateParams($params);
@@ -37,16 +20,6 @@ class ApplePayDomain extends ApiResource
         return $obj;
     }
 
-    /**
-     * Delete an apple pay domain.
-     *
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return ApplePayDomain the deleted resource
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public function delete($params = null, $opts = null)
     {
         self::_validateParams($params);
@@ -58,16 +31,6 @@ class ApplePayDomain extends ApiResource
         return $this;
     }
 
-    /**
-     * List apple pay domains.
-     *
-     * @param null|array{domain_name?: string, ending_before?: string, expand?: string[], limit?: int, starting_after?: string} $params
-     * @param null|array|string $opts
-     *
-     * @return Collection<ApplePayDomain> of ApiResources
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public static function all($params = null, $opts = null)
     {
         $url = static::classUrl();
@@ -75,16 +38,6 @@ class ApplePayDomain extends ApiResource
         return static::_requestPage($url, Collection::class, $params, $opts);
     }
 
-    /**
-     * Retrieve an apple pay domain.
-     *
-     * @param array|string $id the ID of the API resource to retrieve, or an options array containing an `id` key
-     * @param null|array|string $opts
-     *
-     * @return ApplePayDomain
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public static function retrieve($id, $opts = null)
     {
         $opts = Util\RequestOptions::parse($opts);
@@ -94,10 +47,6 @@ class ApplePayDomain extends ApiResource
         return $instance;
     }
 
-    /**
-     * @return string The class URL for this resource. It needs to be special
-     *    cased because it doesn't fit into the standard resource pattern.
-     */
     public static function classUrl()
     {
         return '/v1/apple_pay/domains';

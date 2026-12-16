@@ -2,21 +2,8 @@
 
 namespace S2MemberPro\Stripe\ApiOperations;
 
-/**
- * Trait for deletable resources. Adds a `delete()` method to the class.
- *
- * This trait should only be applied to classes that derive from StripeObject.
- */
 trait Delete
 {
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return static the deleted resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function delete($params = null, $opts = null)
     {
         self::_validateParams($params);

@@ -4,18 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Climate;
 
-/**
- * Service factory class for API resources in the Climate namespace.
- *
- * @property OrderService $orders
- * @property ProductService $products
- * @property SupplierService $suppliers
- */
 class ClimateServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'orders' => OrderService::class,
         'products' => ProductService::class,

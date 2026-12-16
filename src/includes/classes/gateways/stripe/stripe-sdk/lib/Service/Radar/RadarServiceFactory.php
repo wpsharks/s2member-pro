@@ -4,19 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Radar;
 
-/**
- * Service factory class for API resources in the Radar namespace.
- *
- * @property EarlyFraudWarningService $earlyFraudWarnings
- * @property PaymentEvaluationService $paymentEvaluations
- * @property ValueListItemService $valueListItems
- * @property ValueListService $valueLists
- */
 class RadarServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'earlyFraudWarnings' => EarlyFraudWarningService::class,
         'paymentEvaluations' => PaymentEvaluationService::class,

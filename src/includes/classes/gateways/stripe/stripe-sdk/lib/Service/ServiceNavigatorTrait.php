@@ -2,16 +2,10 @@
 
 namespace S2MemberPro\Stripe\Service;
 
-/**
- * Trait for service factories or auxiliary services
- * that have to navigate to other services.
- */
 trait ServiceNavigatorTrait
 {
-    /** @var array<string, AbstractService|AbstractServiceFactory> */
     protected $services = [];
 
-    /** @var \S2MemberPro\Stripe\StripeClientInterface */
     protected $client;
 
     protected function getServiceClass($name)
@@ -35,11 +29,6 @@ trait ServiceNavigatorTrait
         return null;
     }
 
-    /**
-     * @param string $name
-     *
-     * @return null|AbstractService|AbstractServiceFactory
-     */
     public function getService($name)
     {
         $serviceClass = $this->getServiceClass($name);

@@ -4,17 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Entitlements;
 
-/**
- * Service factory class for API resources in the Entitlements namespace.
- *
- * @property ActiveEntitlementService $activeEntitlements
- * @property FeatureService $features
- */
 class EntitlementsServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'activeEntitlements' => ActiveEntitlementService::class,
         'features' => FeatureService::class,

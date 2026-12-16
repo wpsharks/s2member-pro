@@ -7,18 +7,6 @@ use S2MemberPro\Stripe\Reason;
 use S2MemberPro\Stripe\RelatedObject;
 use S2MemberPro\Stripe\Util\EventNotificationTypes;
 
-/**
- * EventNotification represents the json that's delivered from an Event Destination.
- * It's a basic class with no additional methods or properties. Use it to check basic information about a delivered event.
- * If you want more details, use `$stripeClient->v2->core->events->retrieve(thin_event.id)` to fetch the full event object.
- *
- * @property string             $id       Unique identifier for the event.
- * @property string             $type     The type of the event.
- * @property string             $created  Time at which the object was created.
- * @property null|\S2MemberPro\Stripe\StripeContext        $context  Authentication context needed to fetch the event or related object.
- * @property null|Reason $reason Reason for the event.
- * @property bool $livemode Livemode indicates if the event is from a production(true) or test(false) account.
- */
 abstract class EventNotification
 {
     public $id;
@@ -32,10 +20,6 @@ abstract class EventNotification
     // only available on children
     protected $related_object;
 
-    /**
-     * @param array $json the raw json body
-     * @param \S2MemberPro\Stripe\StripeClient $client a StripeClient instance that this can use to make requests
-     */
     public function __construct($json, $client)
     {
         $this->client = $client;
@@ -63,17 +47,6 @@ abstract class EventNotification
         }
     }
 
-    /**
-     * Helper for constructing an Event Notification. Doesn't perform signature validation, so you
-     * should use \S2MemberPro\Stripe\BaseStripeClient#parseEventNotification instead for
-     * initial handling. This is useful in unit tests and working with EventNotifications that you've
-     * already validated the authenticity of.
-     *
-     * @param string $jsonStr the raw json payload
-     * @param \S2MemberPro\Stripe\StripeClient $client a StripeClient instance that this can use to make requests
-     *
-     * @return EventNotification
-     */
     public static function fromJson($jsonStr, $client)
     {
         $json = json_decode($jsonStr, true);
@@ -87,11 +60,6 @@ abstract class EventNotification
         return new $class($json, $client);
     }
 
-    /**
-     * Retrieve the full Event from the Stripe API.
-     *
-     * @return Event
-     */
     public function fetchEvent()
     {
         $response = $this->client->rawRequest(

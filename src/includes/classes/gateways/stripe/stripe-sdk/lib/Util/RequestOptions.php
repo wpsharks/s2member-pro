@@ -2,40 +2,22 @@
 
 namespace S2MemberPro\Stripe\Util;
 
-/**
- * @phpstan-type RequestOptionsArray array{api_key?: string, idempotency_key?: string, stripe_account?: string, stripe_context?: string|\S2MemberPro\Stripe\StripeContext, stripe_version?: string, api_base?: string, max_network_retries?: int, headers?: Array }
- *
- * @psalm-type RequestOptionsArray = array{api_key?: string, idempotency_key?: string, stripe_account?: string, stripe_context?: string|\S2MemberPro\Stripe\StripeContext, stripe_version?: string, api_base?: string, max_network_retries?: int, headers?: Array }
- */
 class RequestOptions
 {
-    /**
-     * @var array<string> a list of headers that should be persisted across requests
-     */
     public static $HEADERS_TO_PERSIST = [
         'Stripe-Account',
         'Stripe-Context',
         'Stripe-Version',
     ];
 
-    /** @var array<string, string> */
     public $headers;
 
-    /** @var null|string */
     public $apiKey;
 
-    /** @var null|string */
     public $apiBase;
 
-    /** @var null|int */
     public $maxNetworkRetries;
 
-    /**
-     * @param null|string $key
-     * @param array<string, string> $headers
-     * @param null|string $base
-     * @param null|int $maxNetworkRetries
-     */
     public function __construct($key = null, $headers = [], $base = null, $maxNetworkRetries = null)
     {
         $this->apiKey = $key;
@@ -44,9 +26,6 @@ class RequestOptions
         $this->maxNetworkRetries = $maxNetworkRetries;
     }
 
-    /**
-     * @return array<string, string>
-     */
     public function __debugInfo()
     {
         return [
@@ -57,15 +36,6 @@ class RequestOptions
         ];
     }
 
-    /**
-     * Unpacks an options array and merges it into the existing RequestOptions
-     * object.
-     *
-     * @param null|array|RequestOptions|string $options a key => value array
-     * @param bool $strict when true, forbid string form and arbitrary keys in array form
-     *
-     * @return RequestOptions
-     */
     public function merge($options, $strict = false)
     {
         $other_options = self::parse($options, $strict);
@@ -89,9 +59,6 @@ class RequestOptions
         return $other_options;
     }
 
-    /**
-     * Discards all headers that we don't want to persist across requests.
-     */
     public function discardNonPersistentHeaders()
     {
         foreach ($this->headers as $k => $v) {
@@ -101,16 +68,6 @@ class RequestOptions
         }
     }
 
-    /**
-     * Unpacks an options array into an RequestOptions object.
-     *
-     * @param null|array|RequestOptions|string $options a key => value array
-     * @param bool $strict when true, forbid string form and arbitrary keys in array form
-     *
-     * @return RequestOptions
-     *
-     * @throws \S2MemberPro\Stripe\Exception\InvalidArgumentException
-     */
     public static function parse($options, $strict = false)
     {
         if ($options instanceof self) {
@@ -196,7 +153,6 @@ class RequestOptions
         throw new \S2MemberPro\Stripe\Exception\InvalidArgumentException($message);
     }
 
-    /** @return string */
     private function redactedApiKey()
     {
         if (null === $this->apiKey) {

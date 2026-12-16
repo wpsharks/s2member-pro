@@ -4,19 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\V2\Billing;
 
-/**
- * Service factory class for API resources in the Billing namespace.
- *
- * @property MeterEventAdjustmentService $meterEventAdjustments
- * @property MeterEventService $meterEvents
- * @property MeterEventSessionService $meterEventSession
- * @property MeterEventStreamService $meterEventStream
- */
 class BillingServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'meterEventAdjustments' => MeterEventAdjustmentService::class,
         'meterEvents' => MeterEventService::class,

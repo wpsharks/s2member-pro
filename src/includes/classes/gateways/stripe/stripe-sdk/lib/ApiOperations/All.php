@@ -2,21 +2,8 @@
 
 namespace S2MemberPro\Stripe\ApiOperations;
 
-/**
- * Trait for listable resources. Adds a `all()` static method to the class.
- *
- * This trait should only be applied to classes that derive from StripeObject.
- */
 trait All
 {
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return \S2MemberPro\Stripe\Collection of ApiResources
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function all($params = null, $opts = null)
     {
         $url = static::classUrl();

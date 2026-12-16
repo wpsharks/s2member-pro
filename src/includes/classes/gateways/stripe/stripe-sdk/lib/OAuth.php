@@ -4,14 +4,6 @@ namespace S2MemberPro\Stripe;
 
 abstract class OAuth
 {
-    /**
-     * Generates a URL to Stripe's OAuth form.
-     *
-     * @param null|array $params
-     * @param null|array $opts
-     *
-     * @return string the URL to Stripe's OAuth form
-     */
     public static function authorizeUrl($params = null, $opts = null)
     {
         $params = $params ?: [];
@@ -27,17 +19,6 @@ abstract class OAuth
         return $base . '/oauth/authorize?' . $query;
     }
 
-    /**
-     * Use an authoriztion code to connect an account to your platform and
-     * fetch the user's credentials.
-     *
-     * @param null|array $params
-     * @param null|array $opts
-     *
-     * @return StripeObject object containing the response from the API
-     *
-     * @throws Exception\OAuth\OAuthErrorException if the request fails
-     */
     public static function token($params = null, $opts = null)
     {
         $base = ($opts && \array_key_exists('connect_base', $opts)) ? $opts['connect_base'] : Stripe::$connectBase;
@@ -52,16 +33,6 @@ abstract class OAuth
         return Util\Util::convertToStripeObject($response->json, $opts);
     }
 
-    /**
-     * Disconnects an account from your platform.
-     *
-     * @param null|array $params
-     * @param null|array $opts
-     *
-     * @return StripeObject object containing the response from the API
-     *
-     * @throws Exception\OAuth\OAuthErrorException if the request fails
-     */
     public static function deauthorize($params = null, $opts = null)
     {
         $params = $params ?: [];

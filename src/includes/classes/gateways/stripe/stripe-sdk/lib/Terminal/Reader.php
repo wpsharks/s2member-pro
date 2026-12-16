@@ -4,25 +4,6 @@
 
 namespace S2MemberPro\Stripe\Terminal;
 
-/**
- * A Reader represents a physical device for accepting payment details.
- *
- * Related guide: <a href="https://docs.stripe.com/terminal/payments/connect-reader">Connecting to a reader</a>
- *
- * @property string $id Unique identifier for the object.
- * @property string $object String representing the object's type. Objects of the same type share the same value.
- * @property null|(object{collect_inputs?: (object{inputs: ((object{custom_text: null|(object{description: null|string, skip_button: null|string, submit_button: null|string, title: null|string}&\S2MemberPro\Stripe\StripeObject), email?: (object{value: null|string}&\S2MemberPro\Stripe\StripeObject), numeric?: (object{value: null|string}&\S2MemberPro\Stripe\StripeObject), phone?: (object{value: null|string}&\S2MemberPro\Stripe\StripeObject), required: null|bool, selection?: (object{choices: ((object{id: null|string, style: null|string, text: string}&\S2MemberPro\Stripe\StripeObject))[], id: null|string, text: null|string}&\S2MemberPro\Stripe\StripeObject), signature?: (object{value: null|string}&\S2MemberPro\Stripe\StripeObject), skipped?: bool, text?: (object{value: null|string}&\S2MemberPro\Stripe\StripeObject), toggles: null|((object{default_value: null|string, description: null|string, title: null|string, value: null|string}&\S2MemberPro\Stripe\StripeObject))[], type: string}&\S2MemberPro\Stripe\StripeObject))[], metadata: null|\S2MemberPro\Stripe\StripeObject}&\S2MemberPro\Stripe\StripeObject), collect_payment_method?: (object{collect_config?: (object{enable_customer_cancellation?: bool, skip_tipping?: bool, tipping?: (object{amount_eligible?: int}&\S2MemberPro\Stripe\StripeObject)}&\S2MemberPro\Stripe\StripeObject), payment_intent: string|\S2MemberPro\Stripe\PaymentIntent, payment_method?: \S2MemberPro\Stripe\PaymentMethod}&\S2MemberPro\Stripe\StripeObject), confirm_payment_intent?: (object{confirm_config?: (object{return_url?: string}&\S2MemberPro\Stripe\StripeObject), payment_intent: string|\S2MemberPro\Stripe\PaymentIntent}&\S2MemberPro\Stripe\StripeObject), failure_code: null|string, failure_message: null|string, process_payment_intent?: (object{payment_intent: string|\S2MemberPro\Stripe\PaymentIntent, process_config?: (object{enable_customer_cancellation?: bool, return_url?: string, skip_tipping?: bool, tipping?: (object{amount_eligible?: int}&\S2MemberPro\Stripe\StripeObject)}&\S2MemberPro\Stripe\StripeObject)}&\S2MemberPro\Stripe\StripeObject), process_setup_intent?: (object{generated_card?: string, process_config?: (object{enable_customer_cancellation?: bool}&\S2MemberPro\Stripe\StripeObject), setup_intent: string|\S2MemberPro\Stripe\SetupIntent}&\S2MemberPro\Stripe\StripeObject), refund_payment?: (object{amount?: int, charge?: string|\S2MemberPro\Stripe\Charge, metadata?: \S2MemberPro\Stripe\StripeObject, payment_intent?: string|\S2MemberPro\Stripe\PaymentIntent, reason?: string, refund?: string|\S2MemberPro\Stripe\Refund, refund_application_fee?: bool, refund_payment_config?: (object{enable_customer_cancellation?: bool}&\S2MemberPro\Stripe\StripeObject), reverse_transfer?: bool}&\S2MemberPro\Stripe\StripeObject), set_reader_display?: (object{cart: null|(object{currency: string, line_items: (object{amount: int, description: string, quantity: int}&\S2MemberPro\Stripe\StripeObject)[], tax: null|int, total: int}&\S2MemberPro\Stripe\StripeObject), type: string}&\S2MemberPro\Stripe\StripeObject), status: string, type: string}&\S2MemberPro\Stripe\StripeObject) $action The most recent action performed by the reader.
- * @property null|string $device_sw_version The current software version of the reader.
- * @property string $device_type Device type of the reader.
- * @property null|string $ip_address The local IP address of the reader.
- * @property string $label Custom label given to the reader for easier identification.
- * @property null|int $last_seen_at The last time this reader reported to Stripe backend. Timestamp is measured in milliseconds since the Unix epoch. Unlike most other Stripe timestamp fields which use seconds, this field uses milliseconds.
- * @property bool $livemode Has the value <code>true</code> if the object exists in live mode or the value <code>false</code> if the object exists in test mode.
- * @property null|Location|string $location The location identifier of the reader.
- * @property \S2MemberPro\Stripe\StripeObject $metadata Set of <a href="https://docs.stripe.com/api/metadata">key-value pairs</a> that you can attach to an object. This can be useful for storing additional information about the object in a structured format.
- * @property string $serial_number Serial number of the reader.
- * @property null|string $status The networking status of the reader. We do not recommend using this field in flows that may block taking payments.
- */
 class Reader extends \S2MemberPro\Stripe\ApiResource
 {
     const OBJECT_NAME = 'terminal.reader';
@@ -44,16 +25,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
     const STATUS_OFFLINE = 'offline';
     const STATUS_ONLINE = 'online';
 
-    /**
-     * Creates a new <code>Reader</code> object.
-     *
-     * @param null|array{expand?: string[], label?: string, location?: string, metadata?: null|array<string, string>, registration_code: string} $params
-     * @param null|array|string $options
-     *
-     * @return Reader the created resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function create($params = null, $options = null)
     {
         self::_validateParams($params);
@@ -66,16 +37,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $obj;
     }
 
-    /**
-     * Deletes a <code>Reader</code> object.
-     *
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the deleted resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function delete($params = null, $opts = null)
     {
         self::_validateParams($params);
@@ -87,16 +48,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * Returns a list of <code>Reader</code> objects.
-     *
-     * @param null|array{device_type?: string, ending_before?: string, expand?: string[], limit?: int, location?: string, serial_number?: string, starting_after?: string, status?: string} $params
-     * @param null|array|string $opts
-     *
-     * @return \S2MemberPro\Stripe\Collection<Reader> of ApiResources
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function all($params = null, $opts = null)
     {
         $url = static::classUrl();
@@ -104,16 +55,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return static::_requestPage($url, \S2MemberPro\Stripe\Collection::class, $params, $opts);
     }
 
-    /**
-     * Retrieves a <code>Reader</code> object.
-     *
-     * @param array|string $id the ID of the API resource to retrieve, or an options array containing an `id` key
-     * @param null|array|string $opts
-     *
-     * @return Reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function retrieve($id, $opts = null)
     {
         $opts = \S2MemberPro\Stripe\Util\RequestOptions::parse($opts);
@@ -123,18 +64,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $instance;
     }
 
-    /**
-     * Updates a <code>Reader</code> object by setting the values of the parameters
-     * passed. Any parameters not provided will be left unchanged.
-     *
-     * @param string $id the ID of the resource to update
-     * @param null|array{expand?: string[], label?: null|string, metadata?: null|array<string, string>} $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the updated resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function update($id, $params = null, $opts = null)
     {
         self::_validateParams($params);
@@ -147,14 +76,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $obj;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the canceled reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function cancelAction($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/cancel_action';
@@ -164,14 +85,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the collected reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function collectInputs($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/collect_inputs';
@@ -181,14 +94,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the collected reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function collectPaymentMethod($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/collect_payment_method';
@@ -198,14 +103,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the confirmed reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function confirmPaymentIntent($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/confirm_payment_intent';
@@ -215,14 +112,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the processed reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function processPaymentIntent($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/process_payment_intent';
@@ -232,14 +121,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the processed reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function processSetupIntent($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/process_setup_intent';
@@ -249,14 +130,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the refunded reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function refundPayment($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/refund_payment';
@@ -266,14 +139,6 @@ class Reader extends \S2MemberPro\Stripe\ApiResource
         return $this;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return Reader the seted reader
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public function setReaderDisplay($params = null, $opts = null)
     {
         $url = $this->instanceUrl() . '/set_reader_display';

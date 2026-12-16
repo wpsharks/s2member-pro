@@ -4,9 +4,6 @@ namespace S2MemberPro\Stripe\Util;
 
 class ObjectTypes
 {
-    /**
-     * @var array Mapping from object types to resource classes
-     */
     const mapping
         = [
             \S2MemberPro\Stripe\Collection::OBJECT_NAME => \S2MemberPro\Stripe\Collection::class,
@@ -164,9 +161,6 @@ class ObjectTypes
             // object classes: The end of the section generated from our OpenAPI spec
         ];
 
-    /**
-     * @var array Mapping from v2 object types to resource classes
-     */
     const v2Mapping = [
         // v2 object classes: The beginning of the section generated from our OpenAPI spec
         \S2MemberPro\Stripe\V2\Billing\MeterEvent::OBJECT_NAME => \S2MemberPro\Stripe\V2\Billing\MeterEvent::class,

@@ -2,11 +2,6 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * @property string $id Unique identifier for the event.
- * @property string $type the "object" of the related object.
- * @property string $url a relative url to retrieve the related object.
- */
 class RelatedObject
 {
     public $id;

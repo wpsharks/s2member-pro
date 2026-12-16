@@ -2,23 +2,8 @@
 
 namespace S2MemberPro\Stripe\ApiOperations;
 
-/**
- * Trait for updatable resources. Adds an `update()` static method and a
- * `save()` method to the class.
- *
- * This trait should only be applied to classes that derive from StripeObject.
- */
 trait Update
 {
-    /**
-     * @param string $id the ID of the resource to update
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return static the updated resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function update($id, $params = null, $opts = null)
     {
         self::_validateParams($params);
@@ -31,17 +16,6 @@ trait Update
         return $obj;
     }
 
-    /**
-     * @param null|array|string $opts
-     *
-     * @return static the saved resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     *
-     * @deprecated The `save` method is deprecated and will be removed in a
-     *     future major version of the library. Use the static method `update`
-     *     on the resource instead.
-     */
     public function save($opts = null)
     {
         $params = $this->serializeParameters();

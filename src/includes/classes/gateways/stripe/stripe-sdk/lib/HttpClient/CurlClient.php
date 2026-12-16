@@ -39,7 +39,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
 
     protected $defaultOptions;
 
-    /** @var Util\RandomGenerator */
     protected $randomGenerator;
 
     protected $userAgentInfo;
@@ -52,20 +51,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
 
     protected $requestStatusCallback;
 
-    /**
-     * CurlClient constructor.
-     *
-     * Pass in a callable to $defaultOptions that returns an array of CURLOPT_* values to start
-     * off a request with, or an flat array with the same format used by curl_setopt_array() to
-     * provide a static set of options. Note that many options are overridden later in the request
-     * call, including timeouts, which can be set via setTimeout() and setConnectTimeout().
-     *
-     * Note that request() will silently ignore a non-callable, non-array $defaultOptions, and will
-     * throw an exception if $defaultOptions returns a non-array value.
-     *
-     * @param null|array|callable $defaultOptions
-     * @param null|Util\RandomGenerator $randomGenerator
-     */
     public function __construct($defaultOptions = null, $randomGenerator = null)
     {
         $this->defaultOptions = $defaultOptions;
@@ -99,61 +84,31 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return $this->userAgentInfo;
     }
 
-    /**
-     * @return bool
-     */
     public function getEnablePersistentConnections()
     {
         return $this->enablePersistentConnections;
     }
 
-    /**
-     * @param bool $enable
-     */
     public function setEnablePersistentConnections($enable)
     {
         $this->enablePersistentConnections = $enable;
     }
 
-    /**
-     * @return bool
-     */
     public function getEnableHttp2()
     {
         return $this->enableHttp2;
     }
 
-    /**
-     * @param bool $enable
-     */
     public function setEnableHttp2($enable)
     {
         $this->enableHttp2 = $enable;
     }
 
-    /**
-     * @return null|callable
-     */
     public function getRequestStatusCallback()
     {
         return $this->requestStatusCallback;
     }
 
-    /**
-     * Sets a callback that is called after each request. The callback will
-     * receive the following parameters:
-     * <ol>
-     *   <li>string $rbody The response body</li>
-     *   <li>integer $rcode The response status code</li>
-     *   <li>\S2MemberPro\Stripe\Util\CaseInsensitiveArray $rheaders The response headers</li>
-     *   <li>integer $errno The curl error number</li>
-     *   <li>string|null $message The curl error message</li>
-     *   <li>boolean $shouldRetry Whether the request will be retried</li>
-     *   <li>integer $numRetries The number of the retry attempt</li>
-     * </ol>.
-     *
-     * @param null|callable $requestStatusCallback
-     */
     public function setRequestStatusCallback($requestStatusCallback)
     {
         $this->requestStatusCallback = $requestStatusCallback;
@@ -193,13 +148,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
 
     // END OF USER DEFINED TIMEOUTS
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $absUrl
-     * @param string $params
-     * @param bool $hasFile
-     * @param 'v1'|'v2' $apiMode
-     */
     private function constructUrlAndBody($method, $absUrl, $params, $hasFile, $apiMode)
     {
         $params = Util\Util::objectsToIds($params);
@@ -319,14 +267,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return $opts;
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $absUrl
-     * @param array $headers
-     * @param array $params
-     * @param bool $hasFile
-     * @param 'v1'|'v2' $apiMode
-     */
     private function constructRequest($method, $absUrl, $headers, $params, $hasFile, $apiMode)
     {
         $method = \strtolower($method);
@@ -338,15 +278,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return [$opts, $absUrl];
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $absUrl
-     * @param array $headers
-     * @param array $params
-     * @param bool $hasFile
-     * @param 'v1'|'v2' $apiMode
-     * @param null|int $maxNetworkRetries
-     */
     public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
     {
         list($opts, $absUrl) = $this->constructRequest($method, $absUrl, $headers, $params, $hasFile, $apiMode);
@@ -355,16 +286,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return [$rbody, $rcode, $rheaders];
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $absUrl
-     * @param array $headers
-     * @param array $params
-     * @param bool $hasFile
-     * @param callable $readBodyChunk
-     * @param 'v1'|'v2' $apiMode
-     * @param null|int $maxNetworkRetries
-     */
     public function requestStream($method, $absUrl, $headers, $params, $hasFile, $readBodyChunk, $apiMode = 'v1', $maxNetworkRetries = null)
     {
         list($opts, $absUrl) = $this->constructRequest($method, $absUrl, $headers, $params, $hasFile, $apiMode);
@@ -374,24 +295,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return [$rbody, $rcode, $rheaders];
     }
 
-    /**
-     * Curl permits sending \CURLOPT_HEADERFUNCTION, which is called with lines
-     * from the header and \CURLOPT_WRITEFUNCTION, which is called with bytes
-     * from the body. You usually want to handle the body differently depending
-     * on what was in the header.
-     *
-     * This function makes it easier to specify different callbacks depending
-     * on the contents of the heeder. After the header has been completely read
-     * and the body begins to stream, it will call $determineWriteCallback with
-     * the array of headers. $determineWriteCallback should, based on the
-     * headers it receives, return a "writeCallback" that describes what to do
-     * with the incoming HTTP response body.
-     *
-     * @param array $opts
-     * @param callable $determineWriteCallback
-     *
-     * @return array
-     */
     private function useHeadersToDetermineWriteCallback($opts, $determineWriteCallback)
     {
         $rheaders = new Util\CaseInsensitiveArray();
@@ -422,39 +325,19 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return \strlen($line);
     }
 
-    /**
-     * Like `executeRequestWithRetries` except:
-     *   1. Does not buffer the body of a successful (status code < 300)
-     *      response into memory -- instead, calls the caller-provided
-     *      $readBodyChunk with each chunk of incoming data.
-     *   2. Does not retry if a network error occurs while streaming the
-     *      body of a successful response.
-     *
-     * @param array $opts cURL options
-     * @param string $absUrl
-     * @param callable $readBodyChunk
-     * @param null|int $maxNetworkRetries
-     *
-     * @return array
-     */
     public function executeStreamingRequestWithRetries($opts, $absUrl, $readBodyChunk, $maxNetworkRetries = null)
     {
-        /** @var bool */
         $shouldRetry = false;
-        /** @var int */
         $numRetries = 0;
 
         // Will contain the bytes of the body of the last request
         // if it was not successful and should not be retries
-        /** @var null|string */
         $rbody = null;
 
         // Status code of the last request
-        /** @var null|bool */
         $rcode = null;
 
         // Array of headers from the last request
-        /** @var null|array */
         $lastRHeaders = null;
 
         $errno = null;
@@ -540,11 +423,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return [$rbody, $rcode, $lastRHeaders];
     }
 
-    /**
-     * @param array $opts cURL options
-     * @param string $absUrl
-     * @param null|int $maxNetworkRetries
-     */
     public function executeRequestWithRetries($opts, $absUrl, $maxNetworkRetries = null)
     {
         $numRetries = 0;
@@ -600,14 +478,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return [$rbody, $rcode, $rheaders];
     }
 
-    /**
-     * @param string $url
-     * @param int $errno
-     * @param string $message
-     * @param int $numRetries
-     *
-     * @throws Exception\ApiConnectionException
-     */
     private function handleCurlError($url, $errno, $message, $numRetries)
     {
         switch ($errno) {
@@ -645,19 +515,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         throw new Exception\ApiConnectionException($msg);
     }
 
-    /**
-     * Checks if an error is a problem that we should retry on. This includes both
-     * socket errors that may represent an intermittent problem and some special
-     * HTTP statuses.
-     *
-     * @param int $errno
-     * @param int $rcode
-     * @param array|Util\CaseInsensitiveArray $rheaders
-     * @param int $numRetries
-     * @param null|int $maxNetworkRetries
-     *
-     * @return bool
-     */
     private function shouldRetry($errno, $rcode, $rheaders, $numRetries, $maxNetworkRetries)
     {
         if (null === $maxNetworkRetries) {
@@ -709,14 +566,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return false;
     }
 
-    /**
-     * Provides the number of seconds to wait before retrying a request.
-     *
-     * @param int $numRetries
-     * @param array|Util\CaseInsensitiveArray $rheaders
-     *
-     * @return int
-     */
     private function sleepTime($numRetries, $rheaders)
     {
         // Apply exponential backoff with $initialNetworkRetryDelay on the
@@ -743,18 +592,12 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return $sleepSeconds;
     }
 
-    /**
-     * Initializes the curl handle. If already initialized, the handle is closed first.
-     */
     private function initCurlHandle()
     {
         $this->closeCurlHandle();
         $this->curlHandle = \curl_init();
     }
 
-    /**
-     * Closes the curl handle if initialized. Do nothing if already closed.
-     */
     private function closeCurlHandle()
     {
         if (null !== $this->curlHandle) {
@@ -765,10 +608,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         }
     }
 
-    /**
-     * Resets the curl handle. If the handle is not already initialized, or if persistent
-     * connections are disabled, the handle is reinitialized instead.
-     */
     private function resetCurlHandle()
     {
         if (null !== $this->curlHandle && $this->getEnablePersistentConnections()) {
@@ -778,11 +617,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         }
     }
 
-    /**
-     * Indicates whether it is safe to use HTTP/2 or not.
-     *
-     * @return bool
-     */
     private function canSafelyUseHttp2()
     {
         // Versions of curl older than 7.60.0 don't respect GOAWAY frames
@@ -792,14 +626,6 @@ class CurlClient implements ClientInterface, StreamingClientInterface
         return \version_compare($curlVersion, '7.60.0') >= 0;
     }
 
-    /**
-     * Checks if a list of headers contains a specific header name.
-     *
-     * @param string[] $headers
-     * @param string $name
-     *
-     * @return bool
-     */
     private function hasHeader($headers, $name)
     {
         foreach ($headers as $header) {

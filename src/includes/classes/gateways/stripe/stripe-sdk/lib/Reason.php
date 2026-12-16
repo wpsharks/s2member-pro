@@ -2,12 +2,6 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * Information on the API request that instigated the event.
- *
- * @property string $id ID of the API request that caused the event.
- * @property string $idempotency_key The idempotency key transmitted during the request.
- */
 class ReasonRequest
 {
     public $id;
@@ -20,10 +14,6 @@ class ReasonRequest
     }
 }
 
-/**
- * @property string $type Event reason type.
- * @property null|ReasonRequest $request Information on the API request that instigated the event.
- */
 class Reason
 {
     public $type;

@@ -2,46 +2,8 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * Class ErrorObject.
- *
- * @property string $charge For card errors, the ID of the failed charge.
- * @property string $code For some errors that could be handled
- *    programmatically, a short string indicating the error code reported.
- * @property string $decline_code For card errors resulting from a card issuer
- *    decline, a short string indicating the card issuer's reason for the
- *    decline if they provide one.
- * @property string $doc_url A URL to more information about the error code
- *    reported.
- * @property string $message A human-readable message providing more details
- *    about the error. For card errors, these messages can be shown to your
- *    users.
- * @property string $param If the error is parameter-specific, the parameter
- *    related to the error. For example, you can use this to display a message
- *    near the correct form field.
- * @property PaymentIntent $payment_intent The PaymentIntent object for errors
- *    returned on a request involving a PaymentIntent.
- * @property PaymentMethod $payment_method The PaymentMethod object for errors
- *    returned on a request involving a PaymentMethod.
- * @property string $payment_method_type If the error is specific to the type
- *    of payment method, the payment method type that had a problem. This
- *    field is only populated for invoice-related errors.
- * @property string $request_log_url A URL to the request log entry in your
- *    dashboard.
- * @property SetupIntent $setup_intent The SetupIntent object for errors
- *    returned on a request involving a SetupIntent.
- * @property StripeObject $source The source object for errors returned on a
- *    request involving a source.
- * @property string $type The type of error returned. One of `api_error`,
- *   `card_error`, `idempotency_error`, or `invalid_request_error`.
- */
 class ErrorObject extends StripeObject
 {
-    /**
-     * Possible string representations of an error's code.
-     *
-     * @see https://stripe.com/docs/error-codes
-     */
     // The beginning of the section generated from our OpenAPI spec
     const CODE_ACCOUNT_CLOSED = 'account_closed';
     const CODE_ACCOUNT_COUNTRY_INVALID_ADDRESS = 'account_country_invalid_address';
@@ -230,14 +192,6 @@ class ErrorObject extends StripeObject
     const CODE_URL_INVALID = 'url_invalid';
     // The end of the section generated from our OpenAPI spec
 
-    /**
-     * Refreshes this object using the provided values.
-     *
-     * @param array $values
-     * @param null|array|string|Util\RequestOptions $opts
-     * @param bool $partial defaults to false
-     * @param 'v1'|'v2' $apiMode
-     */
     public function refreshFrom($values, $opts, $partial = false, $apiMode = 'v1')
     {
         // Unlike most other API resources, the API will omit attributes in

@@ -4,17 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Reporting;
 
-/**
- * Service factory class for API resources in the Reporting namespace.
- *
- * @property ReportRunService $reportRuns
- * @property ReportTypeService $reportTypes
- */
 class ReportingServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'reportRuns' => ReportRunService::class,
         'reportTypes' => ReportTypeService::class,

@@ -4,19 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\TestHelpers\Issuing;
 
-/**
- * Service factory class for API resources in the Issuing namespace.
- *
- * @property AuthorizationService $authorizations
- * @property CardService $cards
- * @property PersonalizationDesignService $personalizationDesigns
- * @property TransactionService $transactions
- */
 class IssuingServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'authorizations' => AuthorizationService::class,
         'cards' => CardService::class,

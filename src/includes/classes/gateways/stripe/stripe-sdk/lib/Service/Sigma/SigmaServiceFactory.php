@@ -4,16 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Sigma;
 
-/**
- * Service factory class for API resources in the Sigma namespace.
- *
- * @property ScheduledQueryRunService $scheduledQueryRuns
- */
 class SigmaServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'scheduledQueryRuns' => ScheduledQueryRunService::class,
     ];

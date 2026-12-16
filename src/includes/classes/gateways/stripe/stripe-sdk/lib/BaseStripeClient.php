@@ -7,19 +7,14 @@ use S2MemberPro\Stripe\V2\Core\EventNotification;
 
 class BaseStripeClient implements StripeClientInterface, StripeStreamingClientInterface
 {
-    /** @var string default base URL for Stripe's API */
     const DEFAULT_API_BASE = 'https://api.stripe.com';
 
-    /** @var string default base URL for Stripe's OAuth API */
     const DEFAULT_CONNECT_BASE = 'https://connect.stripe.com';
 
-    /** @var string default base URL for Stripe's Files API */
     const DEFAULT_FILES_BASE = 'https://files.stripe.com';
 
-    /** @var string default base URL for Stripe's Meter Events API */
     const DEFAULT_METER_EVENTS_BASE = 'https://meter-events.stripe.com';
 
-    /** @var array<string, null|int|string> */
     const DEFAULT_CONFIG = [
         'api_key' => null,
         'app_info' => null,
@@ -35,47 +30,10 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         'max_network_retries' => null,
     ];
 
-    /** @var array<string, mixed> */
     private $config;
 
-    /** @var \S2MemberPro\Stripe\Util\RequestOptions */
     private $defaultOpts;
 
-    /**
-     * Initializes a new instance of the {@link BaseStripeClient} class.
-     *
-     * The constructor takes a single argument. The argument can be a string, in which case it
-     * should be the API key. It can also be an array with various configuration settings.
-     *
-     * Configuration settings include the following options:
-     *
-     * - api_key (null|string): the Stripe API key, to be used in regular API requests.
-     * - app_info (null|array): information to identify a plugin that integrates Stripe using this library.
-     *                          Expects: array{name: string, version?: string, url?: string, partner_id?: string}
-     * - client_id (null|string): the Stripe client ID, to be used in OAuth requests.
-     * - stripe_account (null|string): a Stripe account ID. If set, all requests sent by the client
-     *   will automatically use the {@code Stripe-Account} header with that account ID.
-     * - stripe_context (null|string|\S2MemberPro\Stripe\StripeContext): a Stripe account or compartment ID. If set, all requests sent by the client
-     *   will automatically use the {@code Stripe-Context} header with that ID.
-     * - stripe_version (null|string): a Stripe API version. If set, all requests sent by the client
-     *   will include the {@code Stripe-Version} header with that API version.
-     * - max_network_retries (null|int): the number of times this client should retry API failures; defaults to 0.
-     *
-     * The following configuration settings are also available, though setting these should rarely be necessary
-     * (only useful if you want to send requests to a mock server like stripe-mock):
-     *
-     * - api_base (string): the base URL for regular API requests. Defaults to
-     *   {@link DEFAULT_API_BASE}.
-     * - connect_base (string): the base URL for OAuth requests. Defaults to
-     *   {@link DEFAULT_CONNECT_BASE}.
-     * - files_base (string): the base URL for file creation requests. Defaults to
-     *   {@link DEFAULT_FILES_BASE}.
-     * - meter_events_base (string): the base URL for high throughput requests. Defaults to
-     *   {@link DEFAULT_METER_EVENTS_BASE}.
-     *
-     * @param array<string, mixed>|string $config the API key as a string, or an array containing
-     *   the client configuration settings
-     */
     public function __construct($config = [])
     {
         if (\is_string($config)) {
@@ -102,126 +60,61 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         ]);
     }
 
-    /**
-     * Gets the API key used by the client to send requests.
-     *
-     * @return null|string the API key used by the client to send requests
-     */
     public function getApiKey()
     {
         return $this->config['api_key'];
     }
 
-    /**
-     * Gets the client ID used by the client in OAuth requests.
-     *
-     * @return null|string the client ID used by the client in OAuth requests
-     */
     public function getClientId()
     {
         return $this->config['client_id'];
     }
 
-    /**
-     * Gets the Stripe account ID used by the client to send requests.
-     *
-     * @return null|string the Stripe account ID used by the client to send requests
-     */
     public function getStripeAccount()
     {
         return $this->config['stripe_account'];
     }
 
-    /**
-     * Gets the Stripe Context ID used by the client to send requests.
-     *
-     * @return null|string|StripeContext the Stripe Context ID used by the client to send requests
-     */
     public function getStripeContext()
     {
         return $this->config['stripe_context'];
     }
 
-    /**
-     * Gets the Stripe Version used by the client to send requests.
-     *
-     * @return null|string the Stripe Context ID used by the client to send requests
-     */
     public function getStripeVersion()
     {
         return $this->config['stripe_version'];
     }
 
-    /**
-     * Gets the base URL for Stripe's API.
-     *
-     * @return string the base URL for Stripe's API
-     */
     public function getApiBase()
     {
         return $this->config['api_base'];
     }
 
-    /**
-     * Gets the base URL for Stripe's OAuth API.
-     *
-     * @return string the base URL for Stripe's OAuth API
-     */
     public function getConnectBase()
     {
         return $this->config['connect_base'];
     }
 
-    /**
-     * Gets the base URL for Stripe's Files API.
-     *
-     * @return string the base URL for Stripe's Files API
-     */
     public function getFilesBase()
     {
         return $this->config['files_base'];
     }
 
-    /**
-     * Gets the base URL for Stripe's Meter Events API.
-     *
-     * @return string the base URL for Stripe's Meter Events API
-     */
     public function getMeterEventsBase()
     {
         return $this->config['meter_events_base'];
     }
 
-    /**
-     * Gets the configured number of retries.
-     *
-     * @return int the number of times this client will retry failed requests
-     */
     public function getMaxNetworkRetries()
     {
         return $this->config['max_network_retries'];
     }
 
-    /**
-     * Gets the app info for this client.
-     *
-     * @return null|array information to identify a plugin that integrates Stripe using this library
-     */
     public function getAppInfo()
     {
         return $this->config['app_info'];
     }
 
-    /**
-     * Sends a request to Stripe's API.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param string $path the path of the request
-     * @param array $params the parameters of the request
-     * @param array|\S2MemberPro\Stripe\Util\RequestOptions $opts the special modifiers of the request
-     *
-     * @return StripeObject the object returned by Stripe's API
-     */
     public function request($method, $path, $params, $opts)
     {
         $defaultRequestOpts = $this->defaultOpts;
@@ -244,20 +137,6 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         return $obj;
     }
 
-    /**
-     * Sends a raw request to Stripe's API. This is the lowest level method for interacting
-     * with the Stripe API. This method is useful for interacting with endpoints that are not
-     * covered yet in stripe-php.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param string $path the path of the request
-     * @param null|array $params the parameters of the request
-     * @param array $opts the special modifiers of the request
-     * @param null|int $maxNetworkRetries
-     * @param null|mixed $usage used internally by the SDK
-     *
-     * @return ApiResponse
-     */
     public function rawRequest($method, $path, $params = null, $opts = [], $maxNetworkRetries = null, $usage = null)
     {
         if ('post' !== $method && null !== $params) {
@@ -288,18 +167,6 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         return $response;
     }
 
-    /**
-     * Sends a request to Stripe's API, passing chunks of the streamed response
-     * into a user-provided $readBodyChunkCallable callback.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param string $path the path of the request
-     * @param callable $readBodyChunkCallable a function that will be called
-     * @param array $params the parameters of the request
-     * @param array|\S2MemberPro\Stripe\Util\RequestOptions $opts the special modifiers of the request
-     *
-     * with chunks of bytes from the body if the request is successful
-     */
     public function requestStream($method, $path, $readBodyChunkCallable, $params, $opts)
     {
         $opts = $this->defaultOpts->merge($opts, true);
@@ -309,16 +176,6 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         list($response, $opts->apiKey) = $requestor->requestStream($method, $path, $readBodyChunkCallable, $params, $opts->headers, $apiMode, ['stripe_client']);
     }
 
-    /**
-     * Sends a request to Stripe's API.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param string $path the path of the request
-     * @param array $params the parameters of the request
-     * @param array|\S2MemberPro\Stripe\Util\RequestOptions $opts the special modifiers of the request
-     *
-     * @return Collection|V2\Collection of ApiResources
-     */
     public function requestCollection($method, $path, $params, $opts)
     {
         $obj = $this->request($method, $path, $params, $opts);
@@ -343,16 +200,6 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         return $obj;
     }
 
-    /**
-     * Sends a request to Stripe's API.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param string $path the path of the request
-     * @param array $params the parameters of the request
-     * @param array|\S2MemberPro\Stripe\Util\RequestOptions $opts the special modifiers of the request
-     *
-     * @return SearchResult of ApiResources
-     */
     public function requestSearchResult($method, $path, $params, $opts)
     {
         $obj = $this->request($method, $path, $params, $opts);
@@ -367,13 +214,6 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         return $obj;
     }
 
-    /**
-     * @param \S2MemberPro\Stripe\Util\RequestOptions $opts
-     *
-     * @return string
-     *
-     * @throws Exception\AuthenticationException
-     */
     private function apiKeyForRequest($opts)
     {
         $apiKey = $opts->apiKey ?: $this->getApiKey();
@@ -389,11 +229,6 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         return $apiKey;
     }
 
-    /**
-     * @param array<string, mixed> $config
-     *
-     * @throws Exception\InvalidArgumentException
-     */
     private function validateConfig($config)
     {
         // api_key
@@ -475,37 +310,11 @@ class BaseStripeClient implements StripeClientInterface, StripeStreamingClientIn
         }
     }
 
-    /**
-     * Deserializes the raw JSON string returned by rawRequest into a similar class.
-     *
-     * @param string $json
-     * @param 'v1'|'v2' $apiMode
-     *
-     * @return StripeObject
-     * */
     public function deserialize($json, $apiMode = 'v1')
     {
         return Util::convertToStripeObject(\json_decode($json, true), [], $apiMode);
     }
 
-    /**
-     * Returns a \S2MemberPro\Stripe\V2\Core\Events instance using the provided JSON payload. Throws an
-     * Exception\UnexpectedValueException if the payload is not valid JSON, and
-     * an Exception\SignatureVerificationException if the signature
-     * verification fails for any reason.
-     *
-     * @param string $payload the payload sent by Stripe
-     * @param string $sigHeader the contents of the signature header sent by
-     *  Stripe
-     * @param string $secret secret used to generate the signature
-     * @param int $tolerance maximum difference allowed between the header's
-     *  timestamp and the current time. Defaults to 300 seconds (5 min)
-     *
-     * @return EventNotification
-     *
-     * @throws Exception\SignatureVerificationException if the verification fails
-     * @throws Exception\UnexpectedValueException if the payload is not valid JSON,
-     */
     public function parseEventNotification($payload, $sigHeader, $secret, $tolerance = Webhook::DEFAULT_TOLERANCE)
     {
         $eventData = Util::utf8($payload);

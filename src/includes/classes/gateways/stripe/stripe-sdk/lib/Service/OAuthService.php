@@ -4,16 +4,6 @@ namespace S2MemberPro\Stripe\Service;
 
 class OAuthService extends AbstractService
 {
-    /**
-     * Sends a request to Stripe's Connect API.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param string $path the path of the request
-     * @param array $params the parameters of the request
-     * @param array|\S2MemberPro\Stripe\Util\RequestOptions $opts the special modifiers of the request
-     *
-     * @return \S2MemberPro\Stripe\StripeObject the object returned by Stripe's Connect API
-     */
     protected function requestConnect($method, $path, $params, $opts)
     {
         $opts = $this->_parseOpts($opts);
@@ -22,14 +12,6 @@ class OAuthService extends AbstractService
         return $this->request($method, $path, $params, $opts);
     }
 
-    /**
-     * Generates a URL to Stripe's OAuth form.
-     *
-     * @param null|array $params
-     * @param null|array $opts
-     *
-     * @return string the URL to Stripe's OAuth form
-     */
     public function authorizeUrl($params = null, $opts = null)
     {
         $params = $params ?: [];
@@ -46,17 +28,6 @@ class OAuthService extends AbstractService
         return $base . '/oauth/authorize?' . $query;
     }
 
-    /**
-     * Use an authoriztion code to connect an account to your platform and
-     * fetch the user's credentials.
-     *
-     * @param null|array $params
-     * @param null|array $opts
-     *
-     * @return \S2MemberPro\Stripe\StripeObject object containing the response from the API
-     *
-     * @throws \S2MemberPro\Stripe\Exception\OAuth\OAuthErrorException if the request fails
-     */
     public function token($params = null, $opts = null)
     {
         $params = $params ?: [];
@@ -65,16 +36,6 @@ class OAuthService extends AbstractService
         return $this->requestConnect('post', '/oauth/token', $params, $opts);
     }
 
-    /**
-     * Disconnects an account from your platform.
-     *
-     * @param null|array $params
-     * @param null|array $opts
-     *
-     * @return \S2MemberPro\Stripe\StripeObject object containing the response from the API
-     *
-     * @throws \S2MemberPro\Stripe\Exception\OAuth\OAuthErrorException if the request fails
-     */
     public function deauthorize($params = null, $opts = null)
     {
         $params = $params ?: [];
@@ -115,13 +76,6 @@ class OAuthService extends AbstractService
         return $this->client->getApiKey();
     }
 
-    /**
-     * @param array|\S2MemberPro\Stripe\Util\RequestOptions $opts the special modifiers of the request
-     *
-     * @return \S2MemberPro\Stripe\Util\RequestOptions
-     *
-     * @throws \S2MemberPro\Stripe\Exception\InvalidArgumentException
-     */
     private function _parseOpts($opts)
     {
         if (\is_array($opts)) {
@@ -136,11 +90,6 @@ class OAuthService extends AbstractService
         return \S2MemberPro\Stripe\Util\RequestOptions::parse($opts);
     }
 
-    /**
-     * @param \S2MemberPro\Stripe\Util\RequestOptions $opts
-     *
-     * @return string
-     */
     private function _getBase($opts)
     {
         return isset($opts->apiBase)

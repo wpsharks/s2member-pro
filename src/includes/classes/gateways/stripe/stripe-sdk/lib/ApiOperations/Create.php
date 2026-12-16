@@ -2,21 +2,8 @@
 
 namespace S2MemberPro\Stripe\ApiOperations;
 
-/**
- * Trait for creatable resources. Adds a `create()` static method to the class.
- *
- * This trait should only be applied to classes that derive from StripeObject.
- */
 trait Create
 {
-    /**
-     * @param null|array $params
-     * @param null|array|string $options
-     *
-     * @return static the created resource
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function create($params = null, $options = null)
     {
         self::_validateParams($params);

@@ -4,16 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\Checkout;
 
-/**
- * Service factory class for API resources in the Checkout namespace.
- *
- * @property SessionService $sessions
- */
 class CheckoutServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'sessions' => SessionService::class,
     ];

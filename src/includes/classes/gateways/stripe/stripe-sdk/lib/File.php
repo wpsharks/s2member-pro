@@ -4,27 +4,6 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * This object represents files hosted on Stripe's servers. You can upload
- * files with the <a href="https://api.stripe.com#create_file">create file</a> request
- * (for example, when uploading dispute evidence). Stripe also
- * creates files independently (for example, the results of a <a href="#scheduled_queries">Sigma scheduled
- * query</a>).
- *
- * Related guide: <a href="https://docs.stripe.com/file-upload">File upload guide</a>
- *
- * @property string $id Unique identifier for the object.
- * @property string $object String representing the object's type. Objects of the same type share the same value.
- * @property int $created Time at which the object was created. Measured in seconds since the Unix epoch.
- * @property null|int $expires_at The file expires and isn't available at this time in epoch seconds.
- * @property null|string $filename The suitable name for saving the file to a filesystem.
- * @property null|Collection<FileLink> $links A list of <a href="https://api.stripe.com#file_links">file links</a> that point at this file.
- * @property string $purpose The <a href="https://docs.stripe.com/file-upload#uploading-a-file">purpose</a> of the uploaded file.
- * @property int $size The size of the file object in bytes.
- * @property null|string $title A suitable title for the document.
- * @property null|string $type The returned file type (for example, <code>csv</code>, <code>pdf</code>, <code>jpg</code>, or <code>png</code>).
- * @property null|string $url Use your live secret API key to download the file from this URL.
- */
 class File extends ApiResource
 {
     const OBJECT_NAME = 'file';
@@ -51,18 +30,6 @@ class File extends ApiResource
     const PURPOSE_TERMINAL_WIFI_CERTIFICATE = 'terminal_wifi_certificate';
     const PURPOSE_TERMINAL_WIFI_PRIVATE_KEY = 'terminal_wifi_private_key';
 
-    /**
-     * Returns a list of the files that your account has access to. Stripe sorts and
-     * returns the files by their creation dates, placing the most recently created
-     * files at the top.
-     *
-     * @param null|array{created?: array|int, ending_before?: string, expand?: string[], limit?: int, purpose?: string, starting_after?: string} $params
-     * @param null|array|string $opts
-     *
-     * @return Collection<File> of ApiResources
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public static function all($params = null, $opts = null)
     {
         $url = static::classUrl();
@@ -70,18 +37,6 @@ class File extends ApiResource
         return static::_requestPage($url, Collection::class, $params, $opts);
     }
 
-    /**
-     * Retrieves the details of an existing file object. After you supply a unique file
-     * ID, Stripe returns the corresponding file object. Learn how to <a
-     * href="/docs/file-upload#download-file-contents">access file contents</a>.
-     *
-     * @param array|string $id the ID of the API resource to retrieve, or an options array containing an `id` key
-     * @param null|array|string $opts
-     *
-     * @return File
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public static function retrieve($id, $opts = null)
     {
         $opts = Util\RequestOptions::parse($opts);
@@ -101,14 +56,6 @@ class File extends ApiResource
         create as protected _create;
     }
 
-    /**
-     * @param null|array $params
-     * @param null|array|string $opts
-     *
-     * @return File the created file
-     *
-     * @throws Exception\ApiErrorException if the request fails
-     */
     public static function create($params = null, $opts = null)
     {
         $opts = Util\RequestOptions::parse($opts);

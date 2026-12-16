@@ -4,23 +4,6 @@
 
 namespace S2MemberPro\Stripe\Treasury;
 
-/**
- * TransactionEntries represent individual units of money movements within a single <a href="https://api.stripe.com#transactions">Transaction</a>.
- *
- * @property string $id Unique identifier for the object.
- * @property string $object String representing the object's type. Objects of the same type share the same value.
- * @property (object{cash: int, inbound_pending: int, outbound_pending: int}&\S2MemberPro\Stripe\StripeObject) $balance_impact Change to a FinancialAccount's balance
- * @property int $created Time at which the object was created. Measured in seconds since the Unix epoch.
- * @property string $currency Three-letter <a href="https://www.iso.org/iso-4217-currency-codes.html">ISO currency code</a>, in lowercase. Must be a <a href="https://stripe.com/docs/currencies">supported currency</a>.
- * @property int $effective_at When the TransactionEntry will impact the FinancialAccount's balance.
- * @property string $financial_account The FinancialAccount associated with this object.
- * @property null|string $flow Token of the flow associated with the TransactionEntry.
- * @property null|(object{credit_reversal?: CreditReversal, debit_reversal?: DebitReversal, inbound_transfer?: InboundTransfer, issuing_authorization?: \S2MemberPro\Stripe\Issuing\Authorization, outbound_payment?: OutboundPayment, outbound_transfer?: OutboundTransfer, received_credit?: ReceivedCredit, received_debit?: ReceivedDebit, type: string}&\S2MemberPro\Stripe\StripeObject) $flow_details Details of the flow associated with the TransactionEntry.
- * @property string $flow_type Type of the flow associated with the TransactionEntry.
- * @property bool $livemode Has the value <code>true</code> if the object exists in live mode or the value <code>false</code> if the object exists in test mode.
- * @property string|Transaction $transaction The Transaction associated with this object.
- * @property string $type The specific money movement that generated the TransactionEntry.
- */
 class TransactionEntry extends \S2MemberPro\Stripe\ApiResource
 {
     const OBJECT_NAME = 'treasury.transaction_entry';
@@ -56,16 +39,6 @@ class TransactionEntry extends \S2MemberPro\Stripe\ApiResource
     const TYPE_RECEIVED_CREDIT = 'received_credit';
     const TYPE_RECEIVED_DEBIT = 'received_debit';
 
-    /**
-     * Retrieves a list of TransactionEntry objects.
-     *
-     * @param null|array{created?: array|int, effective_at?: array|int, ending_before?: string, expand?: string[], financial_account: string, limit?: int, order_by?: string, starting_after?: string, transaction?: string} $params
-     * @param null|array|string $opts
-     *
-     * @return \S2MemberPro\Stripe\Collection<TransactionEntry> of ApiResources
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function all($params = null, $opts = null)
     {
         $url = static::classUrl();
@@ -73,16 +46,6 @@ class TransactionEntry extends \S2MemberPro\Stripe\ApiResource
         return static::_requestPage($url, \S2MemberPro\Stripe\Collection::class, $params, $opts);
     }
 
-    /**
-     * Retrieves a TransactionEntry object.
-     *
-     * @param array|string $id the ID of the API resource to retrieve, or an options array containing an `id` key
-     * @param null|array|string $opts
-     *
-     * @return TransactionEntry
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException if the request fails
-     */
     public static function retrieve($id, $opts = null)
     {
         $opts = \S2MemberPro\Stripe\Util\RequestOptions::parse($opts);

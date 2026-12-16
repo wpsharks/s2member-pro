@@ -4,9 +4,6 @@
 
 namespace S2MemberPro\Stripe\Events;
 
-/**
- * @property \S2MemberPro\Stripe\EventData\V1BillingMeterNoMeterFoundEventData $data data associated with the event
- */
 class V1BillingMeterNoMeterFoundEvent extends \S2MemberPro\Stripe\V2\Core\Event
 {
     const LOOKUP_TYPE = 'v1.billing.meter.no_meter_found';

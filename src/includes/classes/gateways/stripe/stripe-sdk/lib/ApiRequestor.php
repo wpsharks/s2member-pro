@@ -2,49 +2,21 @@
 
 namespace S2MemberPro\Stripe;
 
-/**
- * Class ApiRequestor.
- */
 class ApiRequestor
 {
-    /**
-     * @var null|string
-     */
     private $_apiKey;
 
-    /**
-     * @var string
-     */
     private $_apiBase;
 
-    /**
-     * @var null|array
-     */
     private $_appInfo;
 
-    /**
-     * @var HttpClient\ClientInterface
-     */
     private static $_httpClient;
-    /**
-     * @var HttpClient\StreamingClientInterface
-     */
     private static $_streamingHttpClient;
 
-    /**
-     * @var RequestTelemetry
-     */
     private static $requestTelemetry;
 
     private static $OPTIONS_KEYS = ['api_key', 'idempotency_key', 'stripe_account', 'stripe_context', 'stripe_version', 'api_base'];
 
-    /**
-     * ApiRequestor constructor.
-     *
-     * @param null|string $apiKey
-     * @param null|string $apiBase
-     * @param null|array $appInfo
-     */
     public function __construct($apiKey = null, $apiBase = null, $appInfo = null)
     {
         $this->_apiKey = $apiKey;
@@ -55,15 +27,6 @@ class ApiRequestor
         $this->_appInfo = $appInfo;
     }
 
-    /**
-     * Creates a telemetry json blob for use in 'X-Stripe-Client-Telemetry' headers.
-     *
-     * @static
-     *
-     * @param RequestTelemetry $requestTelemetry
-     *
-     * @return string
-     */
     private static function _telemetryJson($requestTelemetry)
     {
         $payload = [
@@ -85,13 +48,6 @@ class ApiRequestor
         return '{}';
     }
 
-    /**
-     * @static
-     *
-     * @param ApiResource|array|bool|mixed $d
-     *
-     * @return ApiResource|array|mixed|string
-     */
     private static function _encodeObjects($d)
     {
         if ($d instanceof ApiResource) {
@@ -115,19 +71,6 @@ class ApiRequestor
         return Util\Util::utf8($d);
     }
 
-    /**
-     * @param 'delete'|'get'|'post'     $method
-     * @param string     $url
-     * @param null|array $params
-     * @param null|array $headers
-     * @param 'v1'|'v2' $apiMode
-     * @param string[] $usage
-     * @param null|int $maxNetworkRetries
-     *
-     * @return array tuple containing (ApiReponse, API key)
-     *
-     * @throws Exception\ApiErrorException
-     */
     public function request($method, $url, $params = null, $headers = null, $apiMode = 'v1', $usage = [], $maxNetworkRetries = null)
     {
         $params = $params ?: [];
@@ -140,18 +83,6 @@ class ApiRequestor
         return [$resp, $myApiKey];
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string     $url
-     * @param callable $readBodyChunkCallable
-     * @param null|array $params
-     * @param null|array $headers
-     * @param 'v1'|'v2' $apiMode
-     * @param string[] $usage
-     * @param null|int $maxNetworkRetries
-     *
-     * @throws Exception\ApiErrorException
-     */
     public function requestStream($method, $url, $readBodyChunkCallable, $params = null, $headers = null, $apiMode = 'v1', $usage = [], $maxNetworkRetries = null)
     {
         $params = $params ?: [];
@@ -163,16 +94,6 @@ class ApiRequestor
         }
     }
 
-    /**
-     * @param string $rbody a JSON string
-     * @param int $rcode
-     * @param array $rheaders
-     * @param array $resp
-     * @param 'v1'|'v2' $apiMode
-     *
-     * @throws Exception\UnexpectedValueException
-     * @throws Exception\ApiErrorException
-     */
     public function handleErrorResponse($rbody, $rcode, $rheaders, $resp, $apiMode)
     {
         if (!\is_array($resp) || !isset($resp['error'])) {
@@ -196,17 +117,6 @@ class ApiRequestor
         throw $error;
     }
 
-    /**
-     * @static
-     *
-     * @param string $rbody
-     * @param int    $rcode
-     * @param array  $rheaders
-     * @param array  $resp
-     * @param array  $errorData
-     *
-     * @return Exception\ApiErrorException
-     */
     private static function _specificV1APIError($rbody, $rcode, $rheaders, $resp, $errorData)
     {
         $msg = isset($errorData['message']) ? $errorData['message'] : null;
@@ -248,17 +158,6 @@ class ApiRequestor
         }
     }
 
-    /**
-     * @static
-     *
-     * @param string $rbody
-     * @param int    $rcode
-     * @param array  $rheaders
-     * @param array  $resp
-     * @param array  $errorData
-     *
-     * @return Exception\ApiErrorException
-     */
     private static function _specificV2APIError($rbody, $rcode, $rheaders, $resp, $errorData)
     {
         $msg = isset($errorData['message']) ? $errorData['message'] : null;
@@ -286,17 +185,6 @@ class ApiRequestor
         }
     }
 
-    /**
-     * @static
-     *
-     * @param bool|string $rbody
-     * @param int         $rcode
-     * @param array       $rheaders
-     * @param array       $resp
-     * @param string      $errorCode
-     *
-     * @return Exception\OAuth\OAuthErrorException
-     */
     private static function _specificOAuthError($rbody, $rcode, $rheaders, $resp, $errorCode)
     {
         $description = isset($resp['error_description']) ? $resp['error_description'] : $errorCode;
@@ -325,13 +213,6 @@ class ApiRequestor
         }
     }
 
-    /**
-     * @static
-     *
-     * @param null|array $appInfo
-     *
-     * @return null|string
-     */
     private static function _formatAppInfo($appInfo)
     {
         if (null !== $appInfo) {
@@ -349,14 +230,6 @@ class ApiRequestor
         return null;
     }
 
-    /**
-     * @static
-     *
-     * @param string $disableFunctionsOutput - String value of the 'disable_function' setting, as output by \ini_get('disable_functions')
-     * @param string $functionName - Name of the function we are interesting in seeing whether or not it is disabled
-     *
-     * @return bool
-     */
     private static function _isDisabled($disableFunctionsOutput, $functionName)
     {
         $disabledFunctions = \explode(',', $disableFunctionsOutput);
@@ -369,11 +242,6 @@ class ApiRequestor
         return false;
     }
 
-    /**
-     * @static
-     *
-     * @return string the detected AI agent slug, or empty string if none detected
-     */
     const AI_AGENTS = [
         // aiAgents: The beginning of the section generated from our OpenAPI spec
         ['ANTIGRAVITY_CLI_ALIAS', 'antigravity'],
@@ -404,16 +272,6 @@ class ApiRequestor
         return '';
     }
 
-    /**
-     * @static
-     *
-     * @param string     $apiKey the Stripe API key, to be used in regular API requests
-     * @param null       $clientInfo client user agent information
-     * @param null       $appInfo information to identify a plugin that integrates Stripe using this library
-     * @param 'v1'|'v2' $apiMode
-     *
-     * @return array
-     */
     private static function _defaultHeaders($apiKey, $clientInfo = null, $appInfo = null, $apiMode = 'v1')
     {
         $uaString = "Stripe/{$apiMode} PhpBindings/" . Stripe::VERSION;
@@ -453,13 +311,6 @@ class ApiRequestor
         ];
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $url
-     * @param array $params
-     * @param array $headers
-     * @param 'v1'|'v2' $apiMode
-     */
     private function _prepareRequest($method, $url, $params, $headers, $apiMode)
     {
         $myApiKey = $this->_apiKey;
@@ -543,20 +394,6 @@ class ApiRequestor
         return [$absUrl, $rawHeaders, $params, $hasFile, $myApiKey];
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $url
-     * @param array $params
-     * @param array $headers
-     * @param 'v1'|'v2' $apiMode
-     * @param string[] $usage
-     * @param null|int $maxNetworkRetries
-     *
-     * @return array
-     *
-     * @throws Exception\AuthenticationException
-     * @throws Exception\ApiConnectionException
-     */
     private function _requestRaw($method, $url, $params, $headers, $apiMode, $usage, $maxNetworkRetries)
     {
         list($absUrl, $rawHeaders, $params, $hasFile, $myApiKey) = $this->_prepareRequest($method, $url, $params, $headers, $apiMode);
@@ -594,21 +431,6 @@ class ApiRequestor
         return [$rbody, $rcode, $rheaders, $myApiKey];
     }
 
-    /**
-     * @param 'delete'|'get'|'post' $method
-     * @param string $url
-     * @param array $params
-     * @param array $headers
-     * @param string[] $usage
-     * @param callable $readBodyChunkCallable
-     * @param 'v1'|'v2' $apiMode
-     * @param int $maxNetworkRetries
-     *
-     * @return array
-     *
-     * @throws Exception\AuthenticationException
-     * @throws Exception\ApiConnectionException
-     */
     private function _requestRawStreaming($method, $url, $params, $headers, $apiMode, $usage, $readBodyChunkCallable, $maxNetworkRetries)
     {
         list($absUrl, $rawHeaders, $params, $hasFile, $myApiKey) = $this->_prepareRequest($method, $url, $params, $headers, $apiMode);
@@ -639,13 +461,6 @@ class ApiRequestor
         return [$rbody, $rcode, $rheaders, $myApiKey];
     }
 
-    /**
-     * @param resource $resource
-     *
-     * @return \CURLFile|string
-     *
-     * @throws Exception\InvalidArgumentException
-     */
     private function _processResourceParam($resource)
     {
         if ('stream' !== \get_resource_type($resource)) {
@@ -665,17 +480,6 @@ class ApiRequestor
         return new \CURLFile($metaData['uri']);
     }
 
-    /**
-     * @param string $rbody
-     * @param int    $rcode
-     * @param array  $rheaders
-     * @param 'v1'|'v2'  $apiMode
-     *
-     * @return array
-     *
-     * @throws Exception\UnexpectedValueException
-     * @throws Exception\ApiErrorException
-     */
     private function _interpretResponse($rbody, $rcode, $rheaders, $apiMode)
     {
         $resp = \json_decode($rbody, true);
@@ -694,39 +498,21 @@ class ApiRequestor
         return $resp;
     }
 
-    /**
-     * @static
-     *
-     * @param HttpClient\ClientInterface $client
-     */
     public static function setHttpClient($client)
     {
         self::$_httpClient = $client;
     }
 
-    /**
-     * @static
-     *
-     * @param HttpClient\StreamingClientInterface $client
-     */
     public static function setStreamingHttpClient($client)
     {
         self::$_streamingHttpClient = $client;
     }
 
-    /**
-     * @static
-     *
-     * Resets any stateful telemetry data
-     */
     public static function resetTelemetry()
     {
         self::$requestTelemetry = null;
     }
 
-    /**
-     * @return HttpClient\ClientInterface
-     */
     public static function httpClient()
     {
         if (!self::$_httpClient) {
@@ -736,9 +522,6 @@ class ApiRequestor
         return self::$_httpClient;
     }
 
-    /**
-     * @return HttpClient\StreamingClientInterface
-     */
     public static function streamingHttpClient()
     {
         if (!self::$_streamingHttpClient) {

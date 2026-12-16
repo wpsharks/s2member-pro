@@ -2,34 +2,17 @@
 
 namespace S2MemberPro\Stripe\V2;
 
-/**
- * Class V2 Collection.
- *
- * @template TStripeObject of \S2MemberPro\Stripe\StripeObject
- *
- * @template-implements \IteratorAggregate<TStripeObject>
- *
- * @property null|string $next_page_url
- * @property null|string $previous_page_url
- * @property TStripeObject[] $data
- */
 class Collection extends \S2MemberPro\Stripe\StripeObject implements \Countable, \IteratorAggregate
 {
     const OBJECT_NAME = 'list';
 
     use \S2MemberPro\Stripe\ApiOperations\Request;
 
-    /**
-     * @return string the base URL for the given class
-     */
     public static function baseUrl()
     {
         return \S2MemberPro\Stripe\Stripe::$apiBase;
     }
 
-    /**
-     * @return mixed
-     */
     #[\ReturnTypeWillChange]
     public function offsetGet($k)
     {
@@ -44,42 +27,23 @@ class Collection extends \S2MemberPro\Stripe\StripeObject implements \Countable,
         throw new \S2MemberPro\Stripe\Exception\InvalidArgumentException($msg);
     }
 
-    /**
-     * @return int the number of objects in the current page
-     */
     #[\ReturnTypeWillChange]
     public function count()
     {
         return \count($this->data);
     }
 
-    /**
-     * @return \ArrayIterator an iterator that can be used to iterate
-     *    across objects in the current page
-     */
     #[\ReturnTypeWillChange]
     public function getIterator()
     {
         return new \ArrayIterator($this->data);
     }
 
-    /**
-     * @return \ArrayIterator an iterator that can be used to iterate
-     *    backwards across objects in the current page
-     */
     public function getReverseIterator()
     {
         return new \ArrayIterator(\array_reverse($this->data));
     }
 
-    /**
-     * @return \Generator|TStripeObject[] A generator that can be used to
-     *    iterate across all objects across all pages. As page boundaries are
-     *    encountered, the next page will be fetched automatically for
-     *    continued iteration.
-     *
-     * @throws \S2MemberPro\Stripe\Exception\ApiErrorException
-     */
     public function autoPagingIterator()
     {
         $page = $this->data;
@@ -102,9 +66,7 @@ class Collection extends \S2MemberPro\Stripe\StripeObject implements \Countable,
                 'v2'
             );
             $obj = \S2MemberPro\Stripe\Util\Util::convertToStripeObject($response, $opts, 'v2');
-            /** @phpstan-ignore-next-line */
             $page = $obj->data;
-            /** @phpstan-ignore-next-line */
             $next_page_url = $obj->next_page_url;
         }
     }

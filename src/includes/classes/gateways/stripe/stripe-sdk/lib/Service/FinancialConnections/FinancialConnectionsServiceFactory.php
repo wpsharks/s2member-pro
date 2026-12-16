@@ -4,18 +4,8 @@
 
 namespace S2MemberPro\Stripe\Service\FinancialConnections;
 
-/**
- * Service factory class for API resources in the FinancialConnections namespace.
- *
- * @property AccountService $accounts
- * @property SessionService $sessions
- * @property TransactionService $transactions
- */
 class FinancialConnectionsServiceFactory extends \S2MemberPro\Stripe\Service\AbstractServiceFactory
 {
-    /**
-     * @var array<string, string>
-     */
     private static $classMap = [
         'accounts' => AccountService::class,
         'sessions' => SessionService::class,

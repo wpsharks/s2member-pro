@@ -10,15 +10,6 @@ abstract class Util
     private static $isMbstringAvailable = null;
     private static $isHashEqualsAvailable = null;
 
-    /**
-     * Whether the provided array (or other) is a list rather than a dictionary.
-     * A list is defined as an array for which all the keys are consecutive
-     * integers starting at 0. Empty arrays are considered to be lists.
-     *
-     * @param array|mixed $array
-     *
-     * @return bool true if the given object is a list
-     */
     public static function isList($array)
     {
         if (!\is_array($array)) {
@@ -34,16 +25,6 @@ abstract class Util
         return true;
     }
 
-    /**
-     * Converts a response from the Stripe API to the corresponding PHP object.
-     *
-     * @param array                $resp    the response from the Stripe API
-     * @param array|RequestOptions $opts
-     * @param 'v1'|'v2'            $apiMode whether the response is from a v1 or v2 API
-     * @param bool                 $isV2DeletedObject whether we should ignore the `object` field and treat the response as a v2 deleted object
-     *
-     * @return array|StripeObject
-     */
     public static function convertToStripeObject($resp, $opts, $apiMode = 'v1', $isV2DeletedObject = false)
     {
         $types = 'v1' === $apiMode ? ObjectTypes::mapping
@@ -86,12 +67,6 @@ abstract class Util
         return $resp;
     }
 
-    /**
-     * @param mixed|string $value a string to UTF8-encode
-     *
-     * @return mixed|string the UTF8-encoded string, or the object passed in if
-     *    it wasn't a string
-     */
     public static function utf8($value)
     {
         if (null === self::$isMbstringAvailable) {
@@ -119,15 +94,6 @@ abstract class Util
         return $value;
     }
 
-    /**
-     * Compares two strings for equality. The time taken is independent of the
-     * number of characters that match.
-     *
-     * @param string $a one of the strings to compare
-     * @param string $b the other string to compare
-     *
-     * @return bool true if the strings are equal, false otherwise
-     */
     public static function secureCompare($a, $b)
     {
         if (null === self::$isHashEqualsAvailable) {
@@ -149,15 +115,6 @@ abstract class Util
         return 0 === $result;
     }
 
-    /**
-     * Recursively goes through an array of parameters. If a parameter is an instance of
-     * ApiResource, then it is replaced by the resource's ID.
-     * Also clears out null values.
-     *
-     * @param mixed $h
-     *
-     * @return mixed
-     */
     public static function objectsToIds($h)
     {
         if ($h instanceof \S2MemberPro\Stripe\ApiResource) {
@@ -186,12 +143,6 @@ abstract class Util
         return $h;
     }
 
-    /**
-     * @param array $params
-     * @param mixed $apiMode
-     *
-     * @return string
-     */
     public static function encodeParameters($params, $apiMode = 'v1')
     {
         $flattenedParams = self::flattenParams($params, null, $apiMode);
@@ -204,13 +155,6 @@ abstract class Util
         return \implode('&', $pieces);
     }
 
-    /**
-     * @param array       $params
-     * @param null|string $parentKey
-     * @param mixed       $apiMode
-     *
-     * @return array
-     */
     public static function flattenParams(
         $params,
         $parentKey = null,
@@ -238,13 +182,6 @@ abstract class Util
         return $result;
     }
 
-    /**
-     * @param array  $value
-     * @param string $calculatedKey
-     * @param mixed  $apiMode
-     *
-     * @return array
-     */
     public static function flattenParamsList(
         $value,
         $calculatedKey,
@@ -272,11 +209,6 @@ abstract class Util
         return $result;
     }
 
-    /**
-     * @param string $key a string to URL-encode
-     *
-     * @return string the URL-encoded string
-     */
     public static function urlEncode($key)
     {
         $s = \urlencode((string) $key);
@@ -306,11 +238,6 @@ abstract class Util
         return [$id, $params];
     }
 
-    /**
-     * Returns UNIX timestamp in milliseconds.
-     *
-     * @return int current time in millis
-     */
     public static function currentTimeMillis()
     {
         return (int) \round(\microtime(true) * 1000);
@@ -326,14 +253,6 @@ abstract class Util
         return $apiMode;
     }
 
-    /**
-     * Useful for determining if we should trust the object type when turning a response into a StripeObject.
-     *
-     * @param 'delete'|'get'|'post' $method the HTTP method
-     * @param 'v1'|'v2' $apiMode the API version
-     *
-     * @return bool true if the method is a DELETE request for v2 API, false otherwise
-     */
     public static function isV2DeleteRequest($method, $apiMode)
     {
         return 'delete' === $method && 'v2' === $apiMode;
