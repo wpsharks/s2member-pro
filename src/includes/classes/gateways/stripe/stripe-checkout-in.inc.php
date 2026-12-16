@@ -509,7 +509,31 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 										wp_cache_delete($user_id, 'user_meta');
 										$pending_checkout_processed = c_ws_plugin__s2member_pro_stripe_utilities::pending_subscr_is_processed($new__subscr_id, $user_id);
 									}
-									if($pending_checkout_processed && $gateway_checkout_state)
+									$pending_checkout_replay_response = '';
+									if(!empty($verified_subscription_fulfillment) && $ipn['s2member_stripe_proxy_return_url'] === '')
+									{
+										//261216.0725 A duplicate Notify can return while the webhook is still updating this member. Wait for the saved result before deciding whether checkout succeeded.
+										$recovered_gateway_checkout_state = $gateway_checkout_state ? c_ws_plugin__s2member_pro_stripe_utilities::wait_for_gateway_checkout_fulfillment((string)$gateway_checkout_state['id']) : FALSE;
+										if($recovered_gateway_checkout_state && $recovered_gateway_checkout_state['operation'] === 'subscription'
+										   && (int)$recovered_gateway_checkout_state['user_id'] === (int)$user_id
+										   && (string)@$recovered_gateway_checkout_state['gateway_ids']['subscription_id'] === (string)$new__subscr_id
+										   && (string)@$recovered_gateway_checkout_state['gateway_ids']['customer_id'] === (string)$new__subscr_cid
+										   && (empty($recovered_gateway_checkout_state['gateway_ids']['invoice_id']) || (string)$recovered_gateway_checkout_state['gateway_ids']['invoice_id'] === (string)$verified_subscription_fulfillment['invoice']->id)
+										   && !empty($recovered_gateway_checkout_state['context']['browser_response']))
+										{
+											//261216.0725 Require the fresh membership association and replay the owner's result without repeating its checkout work.
+											wp_cache_delete($user_id, 'user_meta');
+											if(c_ws_plugin__s2member_pro_stripe_utilities::pending_subscr_is_processed($new__subscr_id, $user_id))
+											{
+												$pending_checkout_replay_response = (string)$recovered_gateway_checkout_state['context']['browser_response'];
+												if(!empty($recovered_gateway_checkout_state['context']['redirect_url']))
+													$gateway_checkout_redirect_url = (string)$recovered_gateway_checkout_state['context']['redirect_url'];
+											}
+										}
+
+										$pending_checkout_processing_elsewhere = $pending_checkout_replay_response === '';
+									}
+									else if($pending_checkout_processed && $gateway_checkout_state)
 									{
 										//260925.0411 An empty duplicate IPN response means another request may own fulfillment; wait for its durable terminal state instead of completing from this request's stale checkout snapshot.
 										if(empty($ipn['s2member_stripe_proxy_return_url']))
@@ -527,7 +551,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 											$pending_checkout_processing_elsewhere = TRUE;
 									}
 
-									if($pending_checkout_processing_elsewhere)
+									if($pending_checkout_replay_response !== '')
+										$global_response = array('response' => $pending_checkout_replay_response);
+									else if($pending_checkout_processing_elsewhere)
 										$global_response = array('response' => _x('<strong>Thank you.</strong> Your payment has been confirmed, but your account update is still processing. Access should be enabled shortly; please contact Support if it is not.', 's2member-front', 's2member'));
 									else
 									{
