@@ -950,10 +950,34 @@ if(!class_exists('c_ws_plugin__s2member_pro_stripe_checkout_in'))
 
 											if($pending_checkout_user_id && !$pending_checkout_processed)
 											{
-												//260924.2050 Stripe succeeded, but local fulfillment has not converged yet; keep the durable checkout pending so the webhook can finish it safely.
-												$global_response = array('response' => _x('<strong>Thank you.</strong> Your payment has been confirmed, but your account update is still processing. Access should be enabled shortly; please contact Support if it is not.', 's2member-front', 's2member'));
-												if($gateway_checkout_state)
-													c_ws_plugin__s2member_pro_stripe_utilities::update_gateway_checkout((string)$gateway_checkout_state['id'], array(), '', array('browser_response' => (string)$global_response['response']), 'pending_gateway');
+												//261216.0530 A duplicate Notify can return before the webhook updates this guest. An empty body alone cannot confirm fulfillment.
+												if($gateway_checkout_state && !empty($verified_subscription_fulfillment) && $ipn['s2member_stripe_proxy_return_url'] === '')
+												{
+													$recovered_gateway_checkout_state = c_ws_plugin__s2member_pro_stripe_utilities::wait_for_gateway_checkout_fulfillment((string)$gateway_checkout_state['id'], 10000);
+													if($recovered_gateway_checkout_state && $recovered_gateway_checkout_state['operation'] === 'subscription'
+													   && (int)@$recovered_gateway_checkout_state['context']['pending_user_id'] === (int)$new__user_id
+													   && (string)@$recovered_gateway_checkout_state['gateway_ids']['subscription_id'] === (string)$new__subscr_id
+													   && (string)@$recovered_gateway_checkout_state['gateway_ids']['customer_id'] === (string)$new__subscr_cid
+													   && (empty($recovered_gateway_checkout_state['gateway_ids']['invoice_id']) || (string)$recovered_gateway_checkout_state['gateway_ids']['invoice_id'] === (string)$verified_subscription_fulfillment['invoice']->id)
+													   && !empty($recovered_gateway_checkout_state['context']['browser_response']))
+													{
+														//261216.0530 Replay only the published browser result. The webhook owns fulfillment and its subscription side effects.
+														wp_cache_delete($new__user_id, 'user_meta');
+														if(c_ws_plugin__s2member_pro_stripe_utilities::pending_subscr_is_processed($new__subscr_id, $new__user_id))
+														{
+															$global_response = array('response' => (string)$recovered_gateway_checkout_state['context']['browser_response']);
+															if(!empty($recovered_gateway_checkout_state['context']['redirect_url']))
+																$gateway_checkout_redirect_url = (string)$recovered_gateway_checkout_state['context']['redirect_url'];
+														}
+													}
+												}
+												if(!$global_response)
+												{
+													//260924.2050 Stripe succeeded, but local fulfillment has not converged yet; keep the durable checkout pending so the webhook can finish it safely.
+													$global_response = array('response' => _x('<strong>Thank you.</strong> Your payment has been confirmed, but your account update is still processing. Access should be enabled shortly; please contact Support if it is not.', 's2member-front', 's2member'));
+													if($gateway_checkout_state)
+														c_ws_plugin__s2member_pro_stripe_utilities::update_gateway_checkout((string)$gateway_checkout_state['id'], array(), '', array('browser_response' => (string)$global_response['response']), 'pending_gateway');
+												}
 											}
 											else if($pending_checkout_processing_elsewhere)
 												$global_response = array('response' => _x('<strong>Thank you.</strong> Your payment has been confirmed, but your account update is still processing. Access should be enabled shortly; please contact Support if it is not.', 's2member-front', 's2member'));
