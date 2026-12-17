@@ -1412,8 +1412,9 @@ if (!class_exists('c_ws_plugin__s2member_pro_reminders_in')) {
 
         protected static function fill_replacement_codes($user, $eot, &$recipients, &$subject, &$message)
         {
-            $ipn_signup_vars = // If available, these take precedence.
-                (array) c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars($user->ID);
+            //261217.0126 Build one lookup before rendering. Signup values take precedence over current account details.
+            $ipn_signup_vars = (array) c_ws_plugin__s2member_utils_users::get_user_ipn_signup_vars($user->ID);
+            $values = array();
 
             foreach (array(
                 'payer_email',
@@ -1440,174 +1441,99 @@ if (!class_exists('c_ws_plugin__s2member_pro_reminders_in')) {
                 'item_number',
             ) as $_key) {
                 if (isset($ipn_signup_vars[$_key])) {
-                    $_value     = (string) $ipn_signup_vars[$_key];
-                    $recipients = str_ireplace('%%'.$_key.'%%', $_value, $recipients);
-                    $subject    = str_ireplace('%%'.$_key.'%%', $_value, $subject);
-                    $message    = str_ireplace('%%'.$_key.'%%', $_value, $message);
+                    $values[$_key] = (string) $ipn_signup_vars[$_key];
                 }
             }
-            unset($_key, $_value); // Housekeeping.
-
             if (!empty($ipn_signup_vars['initial_term'])) {
                 $initial_cycle = c_ws_plugin__s2member_utils_time::period_term($ipn_signup_vars['initial_term']);
-                $recipients    = str_ireplace('%%initial_cycle%%', $initial_cycle, $recipients);
-                $subject       = str_ireplace('%%initial_cycle%%', $initial_cycle, $subject);
-                $message       = str_ireplace('%%initial_cycle%%', $initial_cycle, $message);
+                $values['initial_cycle'] = $initial_cycle;
             }
             if (!empty($ipn_signup_vars['regular_term'])) {
                 if (!empty($ipn_signup_vars['recurring'])) {
-                    $regular_cycle           = c_ws_plugin__s2member_utils_time::period_term($ipn_signup_vars['regular_term'], true);
-                    $recurring_regular_cycle = $ipn_signup_vars['recurring'].' / '.c_ws_plugin__s2member_utils_time::period_term($ipn_signup_vars['regular_term'], true);
+                    $regular_cycle = c_ws_plugin__s2member_utils_time::period_term($ipn_signup_vars['regular_term'], true);
+                    $recurring_regular_cycle = $ipn_signup_vars['recurring'].' / '.$regular_cycle;
                 } else {
-                    $regular_cycle           = c_ws_plugin__s2member_utils_time::period_term($ipn_signup_vars['regular_term'], false);
+                    $regular_cycle = c_ws_plugin__s2member_utils_time::period_term($ipn_signup_vars['regular_term'], false);
                     $recurring_regular_cycle = __('0 / non-recurring', 's2member-front', 's2member');
                 }
-                $recipients = str_ireplace('%%regular_cycle%%', $regular_cycle, $recipients);
-                $subject    = str_ireplace('%%regular_cycle%%', $regular_cycle, $subject);
-                $message    = str_ireplace('%%regular_cycle%%', $regular_cycle, $message);
-
-                $recipients = str_ireplace('%%recurring/regular_cycle%%', $recurring_regular_cycle, $recipients);
-                $subject    = str_ireplace('%%recurring/regular_cycle%%', $recurring_regular_cycle, $subject);
-                $message    = str_ireplace('%%recurring/regular_cycle%%', $recurring_regular_cycle, $message);
+                $values['regular_cycle'] = $regular_cycle;
+                $values['recurring/regular_cycle'] = $recurring_regular_cycle;
             }
             if (isset($ipn_signup_vars['first_name'], $ipn_signup_vars['last_name'])) {
-                $full_name  = trim($ipn_signup_vars['first_name'].' '.$ipn_signup_vars['last_name']);
-                $recipients = str_ireplace('%%full_name%%', $full_name, $recipients);
-                $subject    = str_ireplace('%%full_name%%', $full_name, $subject);
-                $message    = str_ireplace('%%full_name%%', $full_name, $message);
+                $values['full_name'] = trim($ipn_signup_vars['first_name'].' '.$ipn_signup_vars['last_name']);
             }
-            foreach (array( // In case IPN Signup Vars are unavailable.
-                'subscr_id', // e.g., imported/migrated by site owner.
-                'subscr_cid',
-                'subscr_baid',
-                'subscr_gateway',
-            ) as $_key) {
-                $_value     = (string) get_user_option('s2member_'.$_key, $user->ID);
-                $recipients = str_ireplace('%%'.$_key.'%%', $_value, $recipients);
-                $subject    = str_ireplace('%%'.$_key.'%%', $_value, $subject);
-                $message    = str_ireplace('%%'.$_key.'%%', $_value, $message);
-            }
-            unset($_key, $_value); // Housekeeping.
-
-            foreach (array( // WP account properties.
-                'ID',
-                'first_name',
-                'last_name',
-                'user_email',
-                'user_login',
-            ) as $_property) {
-                $_property_value             = (string) $user->{$_property};
-                $_lc_property_wo_user_prefix = preg_replace('/^user_/i', '', strtolower($_property));
-                $recipients                  = str_ireplace('%%user_'.$_lc_property_wo_user_prefix.'%%', $_property_value, $recipients);
-                $subject                     = str_ireplace('%%user_'.$_lc_property_wo_user_prefix.'%%', $_property_value, $subject);
-                $message                     = str_ireplace('%%user_'.$_lc_property_wo_user_prefix.'%%', $_property_value, $message);
-            }
-            unset($_property, $_property_value, $_lc_property_wo_user_prefix); // Housekeeping.
-
-            $first_name = $user->first_name; // If not yet filled above.
-            $recipients = str_ireplace('%%first_name%%', $first_name, $recipients);
-            $subject    = str_ireplace('%%first_name%%', $first_name, $subject);
-            $message    = str_ireplace('%%first_name%%', $first_name, $message);
-
-            $last_name  = $user->last_name; // If not yet filled above.
-            $recipients = str_ireplace('%%last_name%%', $last_name, $recipients);
-            $subject    = str_ireplace('%%last_name%%', $last_name, $subject);
-            $message    = str_ireplace('%%last_name%%', $last_name, $message);
-
-            $full_name  = trim($first_name.' '.$last_name); // Same here.
-            $recipients = str_ireplace('%%full_name%%', $full_name, $recipients);
-            $subject    = str_ireplace('%%full_name%%', $full_name, $subject);
-            $message    = str_ireplace('%%full_name%%', $full_name, $message);
-
-            $user_full_name = trim($user->first_name.' '.$user->last_name);
-            $recipients     = str_ireplace('%%user_full_name%%', $user_full_name, $recipients);
-            $subject        = str_ireplace('%%user_full_name%%', $user_full_name, $subject);
-            $message        = str_ireplace('%%user_full_name%%', $user_full_name, $message);
-
-            $user_ip    = get_user_option('s2member_registration_ip', $user->ID);
-            $recipients = str_ireplace('%%user_ip%%', $user_ip, $recipients);
-            $subject    = str_ireplace('%%user_ip%%', $user_ip, $subject);
-            $message    = str_ireplace('%%user_ip%%', $user_ip, $message);
-
-            $user_role  = c_ws_plugin__s2member_user_access::user_access_role($user);
-            $recipients = str_ireplace('%%user_role%%', $user_role, $recipients);
-            $subject    = str_ireplace('%%user_role%%', $user_role, $subject);
-            $message    = str_ireplace('%%user_role%%', $user_role, $message);
-
-            $user_level = c_ws_plugin__s2member_user_access::user_access_level($user);
-            $recipients = str_ireplace('%%user_level%%', $user_level, $recipients);
-            $subject    = str_ireplace('%%user_level%%', $user_level, $subject);
-            $message    = str_ireplace('%%user_level%%', $user_level, $message);
-
-            $user_level_label = c_ws_plugin__s2member_user_access::user_access_label($user);
-            $recipients       = str_ireplace('%%user_level_label%%', $user_level_label, $recipients);
-            $subject          = str_ireplace('%%user_level_label%%', $user_level_label, $subject);
-            $message          = str_ireplace('%%user_level_label%%', $user_level_label, $message);
-
-            $user_ccaps = implode(',', c_ws_plugin__s2member_user_access::user_access_ccaps($user));
-            $recipients = str_ireplace('%%user_ccaps%%', $user_ccaps, $recipients);
-            $subject    = str_ireplace('%%user_ccaps%%', $user_ccaps, $subject);
-            $message    = str_ireplace('%%user_ccaps%%', $user_ccaps, $message);
-
-            if (is_array($fields = get_user_option('s2member_custom_fields', $user->ID))) {
-                foreach ($fields as $_key => $_value) {
-                    $_serialized_value = maybe_serialize($_value);
-                    $recipients        = str_ireplace('%%'.$_key.'%%', $_serialized_value, $recipients);
-                    $subject           = str_ireplace('%%'.$_key.'%%', $_serialized_value, $subject);
-                    $message           = str_ireplace('%%'.$_key.'%%', $_serialized_value, $message);
+            foreach (array('subscr_id', 'subscr_cid', 'subscr_baid', 'subscr_gateway') as $_key) {
+                if (!isset($values[$_key])) {
+                    $values[$_key] = (string) get_user_option('s2member_'.$_key, $user->ID);
                 }
-                unset($_key, $_value, $_serialized_value); // Housekeeping.
             }
-            foreach (preg_split('/\|/', get_user_option('s2member_custom', $user->ID)) as $_key => $_value) {
-                $recipients = str_ireplace('%%cv'.$_key.'%%', $_value, $recipients);
-                $subject    = str_ireplace('%%cv'.$_key.'%%', $_value, $subject);
-                $message    = str_ireplace('%%cv'.$_key.'%%', $_value, $message);
-            }
-            unset($_key, $_value); // Housekeeping.
+            unset($_key);
 
-            $eot_offset     = (get_option('gmt_offset') * HOUR_IN_SECONDS);
-            $eot_local_time = $eot['time'] + $eot_offset; // `date_i18n()`
+            $first_name = $user->first_name;
+            $last_name = $user->last_name;
+            $full_name = $user_full_name = trim($first_name.' '.$last_name);
+            $user_ip = get_user_option('s2member_registration_ip', $user->ID);
+            $user_role = c_ws_plugin__s2member_user_access::user_access_role($user);
+            $user_level = c_ws_plugin__s2member_user_access::user_access_level($user);
+            $user_level_label = c_ws_plugin__s2member_user_access::user_access_label($user);
+            $user_ccaps = implode(',', c_ws_plugin__s2member_user_access::user_access_ccaps($user));
 
-            $eot_date   = date_i18n(get_option('date_format'), $eot_local_time);
-            $recipients = str_ireplace('%%eot_date%%', $eot_date, $recipients);
-            $subject    = str_ireplace('%%eot_date%%', $eot_date, $subject);
-            $message    = str_ireplace('%%eot_date%%', $eot_date, $message);
-
-            $eot_time   = date_i18n(get_option('time_format'), $eot_local_time);
-            $recipients = str_ireplace('%%eot_time%%', $eot_time, $recipients);
-            $subject    = str_ireplace('%%eot_time%%', $eot_time, $subject);
-            $message    = str_ireplace('%%eot_time%%', $eot_time, $message);
-
-            $eot_tz     = date_i18n('T', $eot_local_time);
-            $recipients = str_ireplace('%%eot_tz%%', $eot_tz, $recipients);
-            $subject    = str_ireplace('%%eot_tz%%', $eot_tz, $subject);
-            $message    = str_ireplace('%%eot_tz%%', $eot_tz, $message);
-
+            $eot_offset = get_option('gmt_offset') * HOUR_IN_SECONDS;
+            $eot_local_time = $eot['time'] + $eot_offset;
+            $eot_date = date_i18n(get_option('date_format'), $eot_local_time);
+            $eot_time = date_i18n(get_option('time_format'), $eot_local_time);
+            $eot_tz = date_i18n('T', $eot_local_time);
             $eot_date_time_tz = $eot_date.' '.$eot_time.' '.$eot_tz;
-            $recipients       = str_ireplace('%%eot_date_time_tz%%', $eot_date_time_tz, $recipients);
-            $subject          = str_ireplace('%%eot_date_time_tz%%', $eot_date_time_tz, $subject);
-            $message          = str_ireplace('%%eot_date_time_tz%%', $eot_date_time_tz, $message);
-
             $eot_descriptive_time = c_ws_plugin__s2member_utils_time::approx_time_difference(self::$now, $eot['time'], 'floor');
-            $recipients           = str_ireplace('%%eot_descriptive_time%%', $eot_descriptive_time, $recipients);
-            $subject              = str_ireplace('%%eot_descriptive_time%%', $eot_descriptive_time, $subject);
-            $message              = str_ireplace('%%eot_descriptive_time%%', $eot_descriptive_time, $message);
 
-            // This allows developers to build a list of custom replacement codes if they'd like; using a WP filter.
+            //261217.0126 Keep account names distinct from payer names and reserve the actual dates and custom segments.
+            $values += array(
+                'first_name' => $first_name, 'last_name' => $last_name, 'full_name' => $full_name,
+                'user_id' => $user->ID, 'user_login' => $user->user_login, 'user_email' => $user->user_email,
+                'user_first_name' => $first_name, 'user_last_name' => $last_name, 'user_full_name' => $user_full_name,
+                'user_ip' => $user_ip, 'user_role' => $user_role, 'user_level' => $user_level,
+                'user_level_label' => $user_level_label, 'user_ccaps' => $user_ccaps,
+                'eot_date' => $eot_date, 'eot_time' => $eot_time, 'eot_tz' => $eot_tz,
+                'eot_date_time_tz' => $eot_date_time_tz, 'eot_descriptive_time' => $eot_descriptive_time,
+            );
+            foreach (explode('|', (string) get_user_option('s2member_custom', $user->ID)) as $_key => $_value) {
+                $values['cv'.$_key] = $_value;
+            }
+
+            //261217.0126 Older Framework versions lack the recipient check. Keep profile values in content only until updated.
+            $recipient_values = $values;
+            $can_validate = is_callable(array('c_ws_plugin__s2member_utils_strings', 'valid_email_recipient_field'));
+            $fields = get_user_option('s2member_custom_fields', $user->ID);
+            if (is_array($fields)) {
+                foreach ($fields as $_key => $_value) {
+                    $_key = strtolower((string) $_key);
+                    if (array_key_exists($_key, $values)) {
+                        continue;
+                    }
+                    $values[$_key] = maybe_serialize($_value);
+                    if ($can_validate && c_ws_plugin__s2member_utils_strings::valid_email_recipient_field($_value)) {
+                        $recipient_values[$_key] = $values[$_key];
+                    }
+                }
+            }
+            unset($_key, $_value);
+
+            //261217.0126 Let site code supply extra values once. Never reopen a reserved profile key for recipients.
             foreach (apply_filters('ws_plugin__s2member_pro_eot_reminder_email_custom_rcs', array(), get_defined_vars()) as $_custom_rc_key => $_custom_rc_value) {
                 if (!is_string($_custom_rc_key) || !is_scalar($_custom_rc_value)) {
-                    continue; // Requires string key and scalar value.
+                    continue;
                 }
-                $recipients = str_ireplace('%%'.$_custom_rc_key.'%%', (string) $_custom_rc_value, $recipients);
-                $subject    = str_ireplace('%%'.$_custom_rc_key.'%%', (string) $_custom_rc_value, $subject);
-                $message    = str_ireplace('%%'.$_custom_rc_key.'%%', (string) $_custom_rc_value, $message);
+                $_custom_rc_key = strtolower($_custom_rc_key);
+                if (!array_key_exists($_custom_rc_key, $values)) {
+                    $values[$_custom_rc_key] = $recipient_values[$_custom_rc_key] = (string) $_custom_rc_value;
+                }
             }
-            unset($_custom_rc_key, $_custom_rc_value); // Housekeeping.
 
-            $recipients = trim(preg_replace('/%%(.+?)%%/i', '', $recipients)); // Remove remaining.
-            $subject    = trim(preg_replace('/%%(.+?)%%/i', '', $subject)); // Remove any remaining.
-            $message    = trim(preg_replace('/%%(.+?)%%/i', '', $message)); // Remove any remaining.
-
+            //261217.0126 Only the original templates contain active codes. Preserve literal percent pairs inside inserted values.
+            $html = !empty($GLOBALS['WS_PLUGIN__']['s2member']['o']['html_emails_enabled']);
+            $recipients = trim(c_ws_plugin__s2member_utils_strings::fill_paypal_template_once($recipients, $recipient_values, 'recipient'));
+            $subject = trim(c_ws_plugin__s2member_utils_strings::fill_paypal_template_once($subject, $values, 'subject'));
+            $message = trim(c_ws_plugin__s2member_utils_strings::fill_paypal_template_once($message, $values, $html ? 'html' : 'text'));
         }
 
         protected static function calculate_day($time)
