@@ -1768,8 +1768,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_paypal_utilities'))
 			$ipn_signup_vars = (is_array($ipn_signup_vars) && !empty($ipn_signup_vars['subscr_id']) && (string)$ipn_signup_vars['subscr_id'] === $subscr_id) ? $ipn_signup_vars : array();
 
 			$next_billing_time = '';
-			$eot = c_ws_plugin__s2member_utils_users::get_user_eot($user_id, TRUE, 'next');
-			if(is_array($eot) && !empty($eot['type']) && $eot['type'] === 'next' && !empty($eot['time']) && (int)$eot['time'] > time())
+			//261217.0553 Request the current profile's cancellation boundary before cancelling. Notify applies the site's grace time.
+			$eot = c_ws_plugin__s2member_utils_users::get_user_eot($user_id, TRUE, 'next', $subscr_id);
+			if(is_array($eot) && !empty($eot['type']) && in_array($eot['type'], array('next', 'paid_through'), TRUE) && !empty($eot['time']) && (int)$eot['time'] > time())
 				$next_billing_time = gmdate('Y-m-d\TH:i:s\Z', (int)$eot['time']);
 
 			if(!c_ws_plugin__s2member_utilities::cancel_gateway_subscription($subscr_gateway, $subscr_id, $subscr_baid, $subscr_cid, $ipn_signup_vars, TRUE, $reason))
