@@ -268,7 +268,8 @@ if (!class_exists('c_ws_plugin__s2member_pro_upgrader')) {
             $latest             = json_decode(c_ws_plugin__s2member_utils_urls::remote($latest_request_url), true);
 
             if (empty($latest['pro_zip']) || empty($latest['pro_version'])) {
-                self::$error = 'Upgrade failed. Error #0003. Invalid username or license key. Please try again.';
+                //261217.0419 A failed request or incomplete reply can also reach this branch. The cause is unknown.
+                self::$error = 'Upgrade failed. Error #0003. Unable to retrieve the update information. Please check your s2Member.com username and license key, then try again. If the problem persists, please contact support.';
                 return; // Nothing more we can do here.
             }
             //260902.0550 Block installation when the available Pro release requires a newer Framework.
