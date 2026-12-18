@@ -844,6 +844,10 @@ if(!class_exists("c_ws_plugin__s2member_pro_authnet_utilities"))
 													{
 														if($rate = trim($rate)) // Do NOT process empty lines.
 															{
+																//261218.0648 Ignore incomplete rules instead of overriding a valid tax rate or emitting PHP warnings.
+																if(strpos($rate, '=') === FALSE)
+																	continue;
+
 																list($location, $rate) = preg_split("/\=/", $rate, 2);
 																$location = trim($location);
 																$rate = trim($rate);
