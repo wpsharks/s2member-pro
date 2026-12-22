@@ -264,7 +264,9 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 			{
 				if(!empty($_GET['s2member-webhook-result']) && $_GET['s2member-webhook-result'] === 'failed')
 					echo '<p class="notice notice-error" style="padding:8px;">The manual webhook check did not complete successfully. Review the status below or try again.</p>';
-				echo '<p><strong>Webhook status:</strong> '.(!empty($webhook_state['ok']) ? 'Last check successful ('.esc_html($webhook_state['id']).')' : (!empty($webhook_state['reason']) ? 'Needs attention ('.esc_html(c_ws_plugin__s2member_utils_webhooks::reason($webhook_state['reason'])).')' : 'Not yet verified')).'</p>';
+				else if(!empty($_GET['s2member-webhook-result']) && $_GET['s2member-webhook-result'] === 'tested')
+					echo '<p class="notice notice-success" style="padding:8px;">The Stripe webhook configuration was verified successfully. No webhook settings were changed.</p>';
+				echo '<p><strong>Webhook status:</strong> '.(!empty($webhook_state['ok']) ? 'Last check successful ('.esc_html($webhook_state['id']).')' : (!empty($webhook_state['reason']) ? (c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_reason_needs_attention($webhook_state['reason']) ? 'Needs attention (' : 'Last check incomplete; s2Member will try again automatically (').esc_html(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_reason($webhook_state['reason'])).')' : 'Not yet verified')).'</p>';
 				//261213.0120 Show the verified binding and let the administrator resolve duplicate matching endpoints.
 				if(!empty($webhook_state['bound_id']))
 				{
@@ -281,7 +283,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 						echo '<option value="'.esc_attr($webhook_id).'"'.disabled($candidate['status'] !== 'enabled', TRUE, FALSE).'>'.esc_html($webhook_id.' — '.($candidate['api_version'] !== '' ? $candidate['api_version'] : 'Account default or unspecified').' — '.$candidate['status'].' — '.$candidate['required_count'].'/'.count(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_event_names()).' required events').'</option>';
 					echo '</select> <button type="submit" class="button button-primary" name="s2member-stripe-webhook-operation" value="select" form="s2member-stripe-webhook-sync-form">Maintain Selected Webhook</button></p>';
 				}
-				echo '<p><button type="submit" class="button button-primary" name="s2member-stripe-webhook-operation" value="sync" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Create/Update Webhook Automatically</button> <button type="submit" class="button" name="s2member-stripe-webhook-operation" value="discover" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Find Matching Webhooks</button><br /><em>Uses saved Stripe credentials. Existing event selections and API versions are preserved.</em></p>';
+				echo '<p><button type="submit" class="button button-primary" name="s2member-stripe-webhook-operation" value="sync" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Create/Update Webhook Automatically</button> <button type="submit" class="button" name="s2member-stripe-webhook-operation" value="discover" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Find Matching Webhooks</button> <button type="submit" class="button" name="s2member-stripe-webhook-operation" value="test" formnovalidate="formnovalidate" form="s2member-stripe-webhook-sync-form">Test Webhook Configuration</button><br /><em>The test is read-only. These actions use saved Stripe credentials; automatic updates preserve existing event selections and API versions.</em></p>';
 			}
 			else
 				echo '<p>Save your Stripe credentials before creating or updating the webhook automatically.</p>';

@@ -26,7 +26,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_admin_notices'))
 			   || empty($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_webhook_auto_sync']))
 				return FALSE;
 			$state = c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_sync_state();
-			return !empty($state['checked']) && empty($state['ok']);
+			return !empty($state['checked']) && empty($state['ok']) && c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_reason_needs_attention(isset($state['reason']) ? $state['reason'] : '');
 		}
 
 		/** Report unresolved failures instead of asking all Stripe users to manually review every release. */
@@ -36,7 +36,13 @@ if(!class_exists('c_ws_plugin__s2member_pro_admin_notices'))
 				return;
 			$state = c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_sync_state();
 			$settings_url = admin_url('admin.php?page=ws-plugin--s2member-pro-stripe-ops&s2member-open-panel=stripe-webhook').'#ws-plugin--s2member-pro-stripe-webhook';
-			$message = 's2Member could not verify or update the Stripe webhook ('.esc_html(c_ws_plugin__s2member_utils_webhooks::reason($state['reason'])).'). Please review the saved credentials, webhook URL and event configuration in <a href="'.esc_url($settings_url).'">Stripe Options &gt; Stripe Webhook/IPN Integration</a>.';
+			$reason = isset($state['reason']) ? $state['reason'] : '';
+			if($reason === 'credential_rejected')
+				$message = 'Stripe rejected the saved API credentials while s2Member was checking the webhook. Payments or webhook maintenance that require these credentials may fail until this is corrected. Please verify the saved Stripe credentials in <a href="'.esc_url($settings_url).'">Stripe Options &gt; Stripe Webhook/IPN Integration</a>.';
+			else if($reason === 'permission_denied')
+				$message = 'Stripe accepted the saved API credential but did not allow s2Member to verify or maintain the webhook. Please review the credential permissions and webhook configuration in <a href="'.esc_url($settings_url).'">Stripe Options &gt; Stripe Webhook/IPN Integration</a>.';
+			else
+				$message = 's2Member found a Stripe webhook configuration issue that requires attention ('.esc_html(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_reason($reason)).'). Please review <a href="'.esc_url($settings_url).'">Stripe Options &gt; Stripe Webhook/IPN Integration</a>.';
 			c_ws_plugin__s2member_admin_notices::display_branded_notice('s2Member Pro: Stripe Webhook Update', $message, FALSE);
 		}
 
