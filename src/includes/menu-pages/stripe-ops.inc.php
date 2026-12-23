@@ -100,7 +100,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 			echo '<tr>'."\n";
 
 			echo '<td>'."\n";
-			echo '<input type="password" autocomplete="off" name="ws_plugin__s2member_pro_stripe_api_secret_key" id="ws-plugin--s2member-pro-stripe-api-secret-key" value="'.format_to_edit($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_secret_key']).'" /><br />'."\n";
+			echo '<span class="s2member-password-lock-wrap" data-lpignore="true" style="display:inline-flex;align-items:center;width:80%;max-width:100%;vertical-align:middle;"><input type="text" style="-webkit-text-security:disc;color:transparent;flex:1 1 0%;min-width:0;width:0;max-width:none !important;margin:0 !important;box-sizing:border-box;height:36px !important;min-height:36px !important;background:#f0f0f1 !important;" data-lpignore="true" data-form-type="other" data-lp-ignore="true" data-1p-ignore="true" data-bwignore="true" readonly="readonly" data-s2member-password-lock="1" autocomplete="off" autocapitalize="off" spellcheck="false" name="ws_plugin__s2member_pro_stripe_api_secret_key" id="ws-plugin--s2member-pro-stripe-api-secret-key" value="'.format_to_edit($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_secret_key']).'" /><button type="button" class="s2member-password-lock-toggle" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px !important;height:36px !important;min-height:36px !important;box-sizing:border-box;margin:0 0 0 4px !important;padding:0;border:1px solid #2271b1;border-radius:3px;background:#2271b1 !important;color:#fff !important;cursor:pointer;" aria-controls="ws-plugin--s2member-pro-stripe-api-secret-key" aria-label="Edit credential" title="Edit credential" aria-pressed="false"><span class="s2member-credential-icon" aria-hidden="true" style="display:inline-flex;vertical-align:middle;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z M14 6l4 4" /></svg></span></button></span><br />'."\n";
 			echo 'You\'ll find this in your Stripe Merchant account, under: <strong>Account Settings → API Keys</strong>.'."\n";
 			echo '</td>'."\n";
 
@@ -117,7 +117,7 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 			echo '<tr>'."\n";
 
 			echo '<td>'."\n";
-			echo '<input type="text" autocomplete="off" name="ws_plugin__s2member_pro_stripe_api_publishable_key" id="ws-plugin--s2member-pro-stripe-api-publishable-key" value="'.format_to_edit($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_publishable_key']).'" /><br />'."\n";
+			echo '<span class="s2member-password-lock-wrap" data-lpignore="true" style="display:inline-flex;align-items:center;width:80%;max-width:100%;vertical-align:middle;"><input type="text" style="flex:1 1 0%;min-width:0;width:0;max-width:none !important;margin:0 !important;box-sizing:border-box;height:36px !important;min-height:36px !important;background:#f0f0f1 !important;" data-lpignore="true" data-form-type="other" data-lp-ignore="true" data-1p-ignore="true" data-bwignore="true" readonly="readonly" data-s2member-password-lock="1" data-s2member-credential-public="1" autocomplete="off" autocapitalize="off" spellcheck="false" name="ws_plugin__s2member_pro_stripe_api_publishable_key" id="ws-plugin--s2member-pro-stripe-api-publishable-key" value="'.format_to_edit($GLOBALS['WS_PLUGIN__']['s2member']['o']['pro_stripe_api_publishable_key']).'" /><button type="button" class="s2member-password-lock-toggle" style="display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px !important;height:36px !important;min-height:36px !important;box-sizing:border-box;margin:0 0 0 4px !important;padding:0;border:1px solid #2271b1;border-radius:3px;background:#2271b1 !important;color:#fff !important;cursor:pointer;" aria-controls="ws-plugin--s2member-pro-stripe-api-publishable-key" aria-label="Edit credential" title="Edit credential" aria-pressed="false"><span class="s2member-credential-icon" aria-hidden="true" style="display:inline-flex;vertical-align:middle;"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z M14 6l4 4" /></svg></span></button></span><br />'."\n";
 			echo 'You\'ll find this in your Stripe Merchant account, under: <strong>Account Settings → API Keys</strong>.'."\n";
 			echo '</td>'."\n";
 
@@ -262,10 +262,23 @@ if(!class_exists('c_ws_plugin__s2member_pro_menu_page_stripe_ops'))
 			$webhook_state = c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_sync_state();
 			if(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_configured())
 			{
-				if(!empty($_GET['s2member-webhook-result']) && $_GET['s2member-webhook-result'] === 'failed')
-					echo '<p class="notice notice-error" style="padding:8px;">The manual webhook check did not complete successfully. Review the status below or try again.</p>';
-				else if(!empty($_GET['s2member-webhook-result']) && $_GET['s2member-webhook-result'] === 'tested')
-					echo '<p class="notice notice-success" style="padding:8px;">The Stripe webhook configuration was verified successfully. No webhook settings were changed.</p>';
+				$webhook_messages = array(
+					'failed' => array('error', 'The manual webhook operation did not complete successfully. Review the status below or try again.'),
+					'not_found' => array('warning', 'No matching Stripe webhook was found. Use Create/Update Webhook Automatically to create one.'),
+					'select' => array('warning', 'Matching Stripe webhooks were found. Choose the webhook you want s2Member to maintain below.'),
+					'created' => array('success', 'The Stripe webhook was created and configured successfully.'),
+					'updated' => array('success', 'The Stripe webhook was updated successfully. Missing required events were added.'),
+					'verified' => array('success', 'The Stripe webhook is already correctly configured. No changes were necessary.'),
+					'success' => array('success', 'The Stripe webhook operation completed successfully.'),
+					'tested' => array('success', 'The Stripe webhook configuration was verified successfully. No webhook settings were changed.')
+				);
+				if(isset($_GET['s2member-webhook-result']) && is_string($_GET['s2member-webhook-result']) && isset($webhook_messages[$_GET['s2member-webhook-result']]))
+				{
+					$message = $webhook_messages[$_GET['s2member-webhook-result']];
+					if($_GET['s2member-webhook-result'] === 'failed' && isset($_GET['s2member-webhook-diagnostic']) && is_string($_GET['s2member-webhook-diagnostic']) && preg_match('/^HTTP [0-9]{1,3}(, code [a-z][a-z0-9_]{0,79})?(, request req_[A-Za-z0-9]{1,80})?$/D', $_GET['s2member-webhook-diagnostic']))
+						$message[1] .= ' Stripe diagnostic: '.$_GET['s2member-webhook-diagnostic'].'.';
+					echo '<p class="notice notice-'.esc_attr($message[0]).'" style="padding:8px;">'.esc_html($message[1]).'</p>';
+				}
 				echo '<p><strong>Webhook status:</strong> '.(!empty($webhook_state['ok']) ? 'Last check successful ('.esc_html($webhook_state['id']).')' : (!empty($webhook_state['reason']) ? (c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_reason_needs_attention($webhook_state['reason']) ? 'Needs attention (' : 'Last check incomplete; s2Member will try again automatically (').esc_html(c_ws_plugin__s2member_pro_stripe_utilities::stripe_webhook_reason($webhook_state['reason'])).')' : 'Not yet verified')).'</p>';
 				//261213.0120 Show the verified binding and let the administrator resolve duplicate matching endpoints.
 				if(!empty($webhook_state['bound_id']))
